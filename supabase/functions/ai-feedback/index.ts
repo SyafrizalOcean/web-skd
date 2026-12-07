@@ -70,15 +70,29 @@ Deno.serve(async (req) => {
   const parts: unknown[] = [{ text: `${PROMPTS[kind]}\n\nDATA PESERTA (JSON):\n${summary}` }];
   for (const b64 of images) parts.push({ inline_data: { mime_type: "image/jpeg", data: b64 } });
 
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] }, contents: [{ role: "user", parts }] }),
-  });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) {
-    console.error("Gemini error", r.status, JSON.stringify(j).slice(0, 500));
-    return json({ error: r.status === 429 ? "Layanan AI sedang sibuk atau kuota Gemini habis. Coba beberapa saat lagi." : "Layanan AI gagal merespons." }, 502);
+  // Coba model utama beberapa kali; jika Gemini sibuk (503/500/429), beralih ke model cadangan.
+  const fallback = Deno.env.get("GEMINI_FALLBACK_MODEL") || "gemini-flash-lite-latest";
+  const models = [...new Set([model, fallback])];
+  const payload = JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] }, contents: [{ role: "user", parts }] });
+  const sleep = (ms: number) => new Promise((res) => setTimeout(res, ms));
+  let j: any = {}, status = 0, ok = false;
+  outer: for (const m of models) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: payload,
+      });
+      status = r.status;
+      j = await r.json().catch(() => ({}));
+      if (r.ok) { ok = true; break outer; }
+      console.error("Gemini error", m, r.status, JSON.stringify(j).slice(0, 500));
+      if (![429, 500, 503].includes(r.status)) break; // error lain (mis. 404 model): langsung coba model berikutnya
+      await sleep(1000 * (attempt + 1));
+    }
+  }
+  if (!ok) {
+    return json({ error: [429, 500, 503].includes(status) ? "Server AI Google sedang sangat sibuk. Tunggu sebentar lalu klik \"Coba analisis lagi\"." : "Layanan AI gagal merespons." }, 502);
   }
   const text = (j.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("").trim();
   if (!text) return json({ error: "AI tidak memberikan jawaban. Coba lagi." }, 502);
