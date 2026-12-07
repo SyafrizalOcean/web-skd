@@ -2,7 +2,7 @@
    Anon key aman ditaruh di sini: data tetap dilindungi oleh Row Level Security.
    JANGAN taruh service_role key atau API key Gemini di file ini. */
 window.APP_CONFIG = {
-  SUPABASE_URL: '',        // contoh: 'https://abcdefgh.supabase.co'
-  SUPABASE_ANON_KEY: '',   // contoh: 'eyJhbGciOi...'
+  SUPABASE_URL: 'https://qzqgqizchxtzsihdtkii.supabase.co',
+  SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF6cWdxaXpjaHh0enNpaGR0a2lpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2MjAzMjcsImV4cCI6MjExMjE5NjMyN30.6useam_fCrqhdDdVRvSe9gQ9miFSEVUeUVu52QZEi8Q',
   SITE_URL: 'https://syafrizalocean.github.io/web-skd/'
 };
