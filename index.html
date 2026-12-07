@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Latihan SKD CPNS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tenang dan fokus, seperti ruang ujian yang tertib
+   IDEA: lembar jawaban komputer (LJK) — bulatan yang dihitamkan dengan pensil 2B
+   PICTURE: lembar ujian yang bekerja: soal, pilihan, dan grid nomor berbentuk bulatan LJK
+   COLOUR and TYPE: biru pekat sebagai warna utama, kuning terang sebagai aksen dan ragu-ragu; Plus Jakarta Sans
+   LAYOUT: satu kolom soal + panel LJK di kanan, bertumpuk di bawah 760px */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#081028);--paper:light-dark(#fff,#0f1a3d);--ink:light-dark(#0a1633,#eef2ff);--mute:light-dark(#4f5a75,#a9b4d4);--red:light-dark(#0b2a6f,#ffd23f);--onred:light-dark(#fff,#0a1633);--redsoft:light-dark(#e5ebf8,#172552);--line:light-dark(#d3dbef,#25335f);--lead:light-dark(#0b2a6f,#eef2ff);--navy:#0b2a6f;--hi:#ffd23f;--ok:light-dark(#1d7a4a,#5fd39a);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;text-wrap:balance;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px)}
+.btn{min-height:44px;padding:10px 18px;border-radius:10px;border:2px solid var(--ink);background:var(--paper);font-weight:600}
+.btn.pri{background:var(--red);border-color:var(--red);color:var(--onred)}
+.btn.hl{background:var(--hi);border-color:var(--hi);color:#0a1633}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ===== BERANDA ===== -->
+<style>
+.top{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:end;justify-content:space-between;background:var(--navy);color:#fff;border-radius:18px;border-bottom:8px solid var(--hi);padding:clamp(22px,4vw,40px)}
+.top h1{font-size:clamp(32px,5vw,52px);font-weight:800}
+.top h1 span{color:var(--hi)}
+.top p{margin:8px 0 0;color:#c9d4f2;max-width:60ch}
+.facts{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:#c9d4f2}
+.facts b{display:block;font-size:22px;color:var(--hi)}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px;margin-top:28px}
+.mode{position:relative;text-align:left;background:var(--paper);border:2px solid var(--line);border-radius:16px;padding:22px 22px 20px;display:flex;flex-direction:column;gap:8px;transition:border-color .15s,transform .15s}
+.mode:hover{border-color:var(--red);transform:translateY(-2px)}
+.mode h2{font-size:22px;font-weight:800}
+.mode p{margin:0;color:var(--mute);font-size:15px}
+.mode .meta{font-size:14px;font-weight:600;color:var(--red);margin-top:auto;padding-top:8px}
+.mode.big{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center;border-color:var(--red)}
+.mode.big h2{font-size:clamp(26px,3.4vw,36px)}
+.ljk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 14px;padding:16px;border:2px solid var(--red);border-radius:10px;background:var(--redsoft)}
+.ljk .r{display:flex;gap:5px;align-items:center;font-size:12px;color:var(--red);font-weight:600}
+.ljk .r span{width:2ch;text-align:right}
+.ljk i{width:15px;height:15px;border:1.5px solid var(--red);border-radius:50%;flex:none}
+.ljk i.f{background:var(--lead);border-color:var(--lead)}
+.opts{display:flex;gap:18px;flex-wrap:wrap;margin-top:22px;align-items:center;color:var(--mute);font-size:15px}
+.opts label{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
+.opts input{width:20px;height:20px;accent-color:var(--red)}
+.hist{margin-top:34px}
+.hist h3{font-size:20px;margin-bottom:10px}
+.hist table{width:100%;border-collapse:collapse;font-size:15px;background:var(--paper);border-radius:12px;overflow:hidden}
+.hist th,.hist td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left}
+.hist td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{font-size:13px;color:var(--mute);margin-top:22px;max-width:80ch}
+@media(max-width:700px){.mode.big{grid-template-columns:1fr}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+
+<main id="home" class="wrap">
+  <header class="top">
+    <div>
+      <h1>Latihan SKD <span>CPNS</span></h1>
+      <p>Simulasi tes TWK, TIU, dan TKP dengan timer, penilaian sesuai sistem CAT, dan pembahasan untuk setiap soal.</p>
+    </div>
+    <div class="facts">
+      <div><b>45</b>soal latihan</div>
+      <div><b>65 · 80 · 166</b>ambang batas resmi</div>
+    </div>
+  </header>
+
+  <section class="modes" id="modes">
+    <button class="mode big" data-m="ALL">
+      <div>
+        <h2>Simulasi SKD lengkap</h2>
+        <p style="margin-top:8px">Semua subtes berurutan seperti ujian CAT: TWK, lalu TIU, lalu TKP. Nilai dibandingkan dengan ambang batas yang disesuaikan ke jumlah soal.</p>
+        <div class="meta">45 soal · 41 menit</div>
+      </div>
+      <div class="ljk" aria-hidden="true" id="ljkArt"></div>
+    </button>
+    <button class="mode" data-m="TWK"><h2>Tes Wawasan Kebangsaan</h2><p>Pancasila, UUD 1945, NKRI, Bhinneka Tunggal Ika, sejarah, dan integritas.</p><div class="meta">15 soal · 14 menit</div></button>
+    <button class="mode" data-m="TIU"><h2>Tes Intelegensia Umum</h2><p>Verbal (sinonim, antonim, analogi), numerik, deret, dan penalaran logis.</p><div class="meta">15 soal · 14 menit</div></button>
+    <button class="mode" data-m="TKP"><h2>Tes Karakteristik Pribadi</h2><p>Pelayanan publik, jejaring kerja, profesionalisme, sosial budaya, dan TIK.</p><div class="meta">15 soal · 14 menit</div></button>
+  </section>
+
+  <div class="opts">
+    <label><input type="checkbox" id="optLearn"> Mode belajar (tanpa timer, pembahasan langsung muncul)</label>
+    <label><input type="checkbox" id="optShuffle" checked> Acak urutan soal</label>
+  </div>
+
+  <section class="hist" id="histBox"></section>
+
+  <p class="note">Penilaian: TWK dan TIU bernilai 5 untuk jawaban benar dan 0 untuk salah atau kosong. TKP bernilai 1–5 untuk setiap pilihan, tanpa jawaban salah. Ambang batas formasi umum adalah TWK 65, TIU 80, TKP 166 dari 30, 35, dan 45 soal (110 soal dalam 100 menit); di sini ambang batas dihitung proporsional terhadap jumlah soal latihan. Soal disusun untuk latihan dan bukan soal resmi.</p>
+</main>
+
+<!-- ===== UJIAN ===== -->
+<style>
+.exam{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.bar .sub{font-weight:800;color:var(--red);font-size:15px}
+.timer{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;padding:4px 14px;border:2px solid var(--ink);border-radius:10px;white-space:nowrap}
+.timer.low{background:var(--hi);border-color:var(--hi);color:#0a1633}
+.card{background:var(--paper);border:2px solid var(--line);border-radius:16px;padding:clamp(18px,3vw,30px)}
+.qno{font-size:14px;color:var(--mute);font-weight:600}
+.qtext{font-size:18px;margin:8px 0 20px;white-space:pre-line}
+.ch{display:flex;gap:14px;align-items:flex-start;width:100%;text-align:left;background:none;border:2px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;min-height:52px;transition:border-color .12s,background .12s}
+.ch:hover{border-color:var(--red)}
+.ch .b{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--red);display:grid;place-items:center;font-weight:800;font-size:14px;color:var(--red)}
+.ch.on{border-color:var(--lead);background:var(--redsoft)}
+.ch.on .b{background:var(--lead);border-color:var(--lead);color:var(--paper)}
+.ch.right{border-color:var(--ok)}.ch.right .b{background:var(--ok);border-color:var(--ok);color:#fff}
+.ch.wrong{border-color:var(--bad)}
+.ch .pt{margin-left:auto;font-size:13px;font-weight:800;color:var(--mute);white-space:nowrap}
+.exp{margin-top:14px;padding:14px 16px;border-left:4px solid var(--red);background:var(--redsoft);border-radius:0 10px 10px 0;font-size:15px}
+.nav{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.nav .sp{flex:1}
+.side{position:sticky;top:16px;background:var(--paper);border:2px solid var(--red);border-radius:16px;padding:16px}
+.side h3{font-size:15px;color:var(--red);margin:4px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.nb{aspect-ratio:1;min-height:40px;border-radius:50%;border:2px solid var(--red);background:none;font-size:13px;font-weight:700;color:var(--red);padding:0}
+.nb.f{background:var(--lead);border-color:var(--lead);color:var(--paper)}
+.nb.r{background:var(--hi);border-color:var(--hi);color:#0a1633}
+.nb.cur{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--mute);margin:12px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:4px;border:2px solid var(--red)}
+.side .btn{width:100%;margin-top:6px}
+@media(max-width:760px){.exam{grid-template-columns:1fr}.side{position:static}.grid{grid-template-columns:repeat(9,minmax(0,1fr))}}
+@media(max-width:420px){.grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+</style>
+<main id="exam" class="wrap hide">
+  <div class="bar">
+    <div><div class="sub" id="subName"></div><div class="qno" id="progress"></div></div>
+    <div class="timer" id="timer" aria-live="off">00:00</div>
+  </div>
+  <div class="exam">
+    <div>
+      <article class="card" id="qcard"></article>
+      <div class="nav">
+        <button class="btn" id="prev">Sebelumnya</button>
+        <button class="btn hl" id="flag">Ragu-ragu</button>
+        <span class="sp"></span>
+        <button class="btn pri" id="next">Berikutnya</button>
+      </div>
+    </div>
+    <aside class="side">
+      <h3>Lembar jawaban</h3>
+      <div class="grid" id="grid"></div>
+      <div class="legend"><span><i style="background:var(--lead);border-color:var(--lead)"></i>Dijawab</span><span><i style="background:var(--hi);border-color:var(--hi)"></i>Ragu-ragu</span><span><i></i>Kosong</span></div>
+      <button class="btn pri" id="finish">Selesai ujian</button>
+      <button class="btn" id="quit">Keluar tanpa menyimpan</button>
+    </aside>
+  </div>
+</main>
+
+<!-- ===== DIALOG ===== -->
+<style>
+.dlg{position:fixed;inset:0;background:rgb(0 0 0/.5);display:grid;place-items:center;padding:16px;z-index:10}
+.dlg .card{max-width:440px;width:100%}
+.dlg h3{font-size:22px;margin-bottom:8px}
+.dlg p{margin:0 0 18px;color:var(--mute)}
+.dlg .nav{margin-top:0}
+</style>
+<div class="dlg hide" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+  <div class="card"><h3 id="dlgT"></h3><p id="dlgP"></p><div class="nav"><button class="btn" id="dlgNo">Kembali</button><span class="sp"></span><button class="btn pri" id="dlgYes">Ya</button></div></div>
+</div>
+
+<!-- ===== HASIL ===== -->
+<style>
+.verdict{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;background:var(--navy);color:#fff;border-radius:18px;border-bottom:8px solid var(--hi);padding:clamp(22px,4vw,40px)}
+.verdict h1{font-size:clamp(32px,5vw,50px);font-weight:800}
+.verdict p{margin:6px 0 0;color:#c9d4f2}
+.total{font-size:clamp(48px,9vw,84px);font-weight:800;line-height:1;color:var(--hi);text-align:right;font-variant-numeric:tabular-nums}
+.total small{display:block;font-size:14px;color:#c9d4f2;font-weight:600}
+.subs{display:grid;gap:18px;margin:26px 0}
+.srow{display:grid;grid-template-columns:150px minmax(0,1fr) 130px;gap:14px;align-items:center}
+.srow .nm{font-weight:800}.srow .nm small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.track{position:relative;height:22px;background:var(--redsoft);border-radius:6px}
+.fill{height:100%;border-radius:6px;background:var(--lead);transition:width .8s}
+.fill.pass{background:var(--ok)}
+.pg{position:absolute;top:-6px;bottom:-6px;width:3px;background:var(--red)}
+.srow .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.srow .v small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.rhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:30px 0 14px}
+.rhead h2{font-size:26px}
+.flt{display:flex;gap:8px;flex-wrap:wrap}
+.flt .btn.on{background:var(--ink);color:var(--paper)}
+.rev .card{margin-bottom:14px}
+@media(max-width:600px){.verdict{grid-template-columns:1fr}.total{text-align:left}.srow{grid-template-columns:1fr auto}.srow .track{grid-column:1/-1;grid-row:2}}
+</style>
+<main id="result" class="wrap hide">
+  <section class="verdict">
+    <div><h1 id="vTitle"></h1><p id="vSub"></p></div>
+    <div class="total" id="vTotal"></div>
+  </section>
+  <section class="subs" id="subs"></section>
+  <div class="nav"><button class="btn pri" id="again">Ulangi tes ini</button><button class="btn" id="home2">Kembali ke beranda</button></div>
+  <div class="rhead"><h2>Pembahasan</h2><div class="flt" id="flt"></div></div>
+  <section class="rev" id="rev"></section>
+</main>
+
+<script>
+{
+const Q=[
+// ---------- TWK ----------
+{k:'TWK',q:'Pancasila ditetapkan secara resmi sebagai dasar negara dalam sidang PPKI pada tanggal…',o:['1 Juni 1945','22 Juni 1945','17 Agustus 1945','18 Agustus 1945','29 Agustus 1945'],a:3,e:'PPKI bersidang pada 18 Agustus 1945 dan mengesahkan UUD 1945, yang di dalam pembukaannya memuat rumusan Pancasila. 1 Juni adalah hari lahir istilah Pancasila, sedangkan 22 Juni adalah tanggal Piagam Jakarta.'},
+{k:'TWK',q:'Tokoh yang pertama kali memperkenalkan istilah "Pancasila" dalam sidang BPUPKI tanggal 1 Juni 1945 adalah…',o:['Mohammad Yamin','Soepomo','Soekarno','Mohammad Hatta','Ki Bagus Hadikusumo'],a:2,e:'Soekarno menyampaikan pidato tentang dasar negara pada 1 Juni 1945 dan menamainya Pancasila. Tanggal ini diperingati sebagai Hari Lahir Pancasila.'},
+{k:'TWK',q:'Piagam Jakarta yang memuat rancangan pembukaan undang-undang dasar dirumuskan oleh Panitia Sembilan pada tanggal…',o:['22 Juni 1945','1 Juni 1945','10 Juli 1945','7 Agustus 1945','18 Agustus 1945'],a:0,e:'Panitia Sembilan menyelesaikan Piagam Jakarta pada 22 Juni 1945. Rumusan sila pertamanya kemudian diubah menjadi "Ketuhanan Yang Maha Esa" pada 18 Agustus 1945.'},
+{k:'TWK',q:'Bunyi Pasal 1 ayat (3) UUD NRI Tahun 1945 adalah…',o:['Negara Indonesia ialah negara kesatuan yang berbentuk republik','Kedaulatan berada di tangan rakyat','Negara Indonesia adalah negara hukum','Presiden memegang kekuasaan pemerintahan','Bendera negara ialah Sang Merah Putih'],a:2,e:'Pasal 1 ayat (3) hasil amandemen ketiga menyatakan bahwa Indonesia adalah negara hukum. Ayat (1) tentang negara kesatuan berbentuk republik, ayat (2) tentang kedaulatan rakyat.'},
+{k:'TWK',q:'Amandemen UUD 1945 telah dilakukan sebanyak…',o:['Dua kali','Tiga kali','Empat kali','Lima kali','Enam kali'],a:2,e:'UUD 1945 diamandemen empat kali oleh MPR dalam rentang 1999 sampai 2002.'},
+{k:'TWK',q:'Semboyan "Bhinneka Tunggal Ika" diambil dari kitab…',o:['Negarakertagama karya Mpu Prapanca','Sutasoma karya Mpu Tantular','Arjunawiwaha karya Mpu Kanwa','Pararaton','Bharatayudha karya Mpu Sedah'],a:1,e:'Semboyan ini berasal dari kitab Sutasoma karya Mpu Tantular pada masa Majapahit, yang bermakna berbeda-beda tetapi tetap satu.'},
+{k:'TWK',q:'"Setiap warga negara berhak dan wajib ikut serta dalam upaya pembelaan negara." Ketentuan ini terdapat dalam UUD NRI 1945…',o:['Pasal 27 ayat (1)','Pasal 27 ayat (3)','Pasal 28 ayat (1)','Pasal 30 ayat (2)','Pasal 31 ayat (1)'],a:1,e:'Pasal 27 ayat (3) mengatur hak dan kewajiban bela negara. Pasal 30 ayat (1) mengatur hal yang berkaitan, yaitu usaha pertahanan dan keamanan negara.'},
+{k:'TWK',q:'Sumpah Pemuda diikrarkan dalam Kongres Pemuda II pada tanggal…',o:['20 Mei 1908','28 Oktober 1928','30 April 1926','10 November 1945','1 Oktober 1965'],a:1,e:'Sumpah Pemuda diikrarkan pada 28 Oktober 1928, berisi pengakuan satu tanah air, satu bangsa, dan menjunjung bahasa persatuan, bahasa Indonesia.'},
+{k:'TWK',q:'Lembaga negara yang berwenang mengubah dan menetapkan Undang-Undang Dasar adalah…',o:['DPR','Presiden','Mahkamah Konstitusi','MPR','DPD'],a:3,e:'Pasal 3 ayat (1) UUD 1945: MPR berwenang mengubah dan menetapkan Undang-Undang Dasar.'},
+{k:'TWK',q:'Kewenangan menguji undang-undang terhadap Undang-Undang Dasar dimiliki oleh…',o:['Mahkamah Agung','Mahkamah Konstitusi','Komisi Yudisial','MPR','DPR'],a:1,e:'Pasal 24C ayat (1): Mahkamah Konstitusi berwenang menguji undang-undang terhadap UUD. Mahkamah Agung menguji peraturan di bawah undang-undang terhadap undang-undang.'},
+{k:'TWK',q:'Organisasi Budi Utomo berdiri pada 20 Mei 1908. Tanggal tersebut kini diperingati sebagai…',o:['Hari Pendidikan Nasional','Hari Sumpah Pemuda','Hari Kebangkitan Nasional','Hari Pahlawan','Hari Kesaktian Pancasila'],a:2,e:'Berdirinya Budi Utomo dianggap awal pergerakan nasional modern sehingga 20 Mei diperingati sebagai Hari Kebangkitan Nasional.'},
+{k:'TWK',q:'Dekrit Presiden 5 Juli 1959 salah satu isinya adalah…',o:['Membubarkan DPR hasil Pemilu 1955','Memberlakukan kembali UUD 1945','Membentuk Republik Indonesia Serikat','Memberlakukan UUDS 1950','Menetapkan Pancasila sebagai asas tunggal'],a:1,e:'Dekrit 5 Juli 1959 membubarkan Konstituante, memberlakukan kembali UUD 1945 dan tidak berlakunya UUDS 1950, serta membentuk MPRS dan DPAS.'},
+{k:'TWK',q:'Dalam rapat RT terjadi perbedaan pendapat tentang jadwal ronda. Sikap yang paling sesuai dengan sila keempat Pancasila adalah…',o:['Mengikuti pendapat ketua RT karena ia pemimpin','Melakukan pemungutan suara tanpa diskusi','Bermusyawarah sampai tercapai mufakat yang diterima bersama','Menunda rapat sampai semua setuju dengan usulan mayoritas','Menyerahkan keputusan kepada warga paling senior'],a:2,e:'Sila keempat menekankan musyawarah untuk mufakat. Pemungutan suara baru ditempuh jika mufakat tidak tercapai.'},
+{k:'TWK',q:'Lambang negara Garuda Pancasila dengan semboyan Bhinneka Tunggal Ika diatur dalam UUD NRI 1945…',o:['Pasal 35','Pasal 36','Pasal 36A','Pasal 36B','Pasal 36C'],a:2,e:'Pasal 35 tentang bendera, Pasal 36 tentang bahasa, Pasal 36A tentang lambang negara, Pasal 36B tentang lagu kebangsaan.'},
+{k:'TWK',q:'Seorang pegawai menerima gratifikasi yang berhubungan dengan jabatannya. Menurut UU Tindak Pidana Korupsi, ia wajib melaporkannya kepada KPK paling lambat…',o:['7 hari kerja','14 hari kerja','30 hari kerja','60 hari kerja','90 hari kerja'],a:2,e:'Pasal 12C UU 20/2001: penerima gratifikasi wajib melapor ke KPK paling lambat 30 hari kerja sejak gratifikasi diterima. Jika dilaporkan, gratifikasi tidak dianggap suap.'},
+// ---------- TIU ----------
+{k:'TIU',q:'MANGKUS = …',o:['Efisien','Efektif','Mujarab','Tangkas','Cermat'],a:1,e:'Mangkus berarti efektif (berhasil guna). Padanan efisien (berdaya guna) adalah sangkil.'},
+{k:'TIU',q:'Lawan kata ABSURD adalah…',o:['Mustahil','Janggal','Masuk akal','Abstrak','Ganjil'],a:2,e:'Absurd berarti tidak masuk akal, sehingga lawan katanya adalah masuk akal.'},
+{k:'TIU',q:'DOKTER : STETOSKOP = …',o:['Guru : Murid','Fotografer : Kamera','Petani : Sawah','Penulis : Buku','Pilot : Bandara'],a:1,e:'Stetoskop adalah alat kerja dokter. Hubungan yang sama: kamera adalah alat kerja fotografer. Sawah dan bandara adalah tempat, buku adalah hasil.'},
+{k:'TIU',q:'2, 5, 11, 23, 47, …',o:['89','94','95','96','99'],a:2,e:'Polanya ×2 lalu +1: 47 × 2 + 1 = 95.'},
+{k:'TIU',q:'3, 4, 7, 11, 18, 29, …',o:['40','43','45','47','49'],a:3,e:'Setiap suku adalah jumlah dua suku sebelumnya: 18 + 29 = 47.'},
+{k:'TIU',q:'25% dari 480 ditambah 1/3 dari 270 adalah…',o:['180','200','210','215','240'],a:2,e:'25% × 480 = 120; 1/3 × 270 = 90; 120 + 90 = 210.'},
+{k:'TIU',q:'Andi dapat menyelesaikan sebuah pekerjaan dalam 6 hari, sedangkan Budi dalam 12 hari. Jika dikerjakan bersama, pekerjaan selesai dalam…',o:['3 hari','4 hari','5 hari','8 hari','9 hari'],a:1,e:'Per hari: 1/6 + 1/12 = 3/12 = 1/4 pekerjaan. Jadi selesai dalam 4 hari.'},
+{k:'TIU',q:'Sebuah mobil berangkat pukul 07.00 dengan kecepatan rata-rata 60 km/jam untuk menempuh jarak 150 km. Mobil tiba pukul…',o:['09.00','09.15','09.30','09.50','10.00'],a:2,e:'Waktu = 150 ÷ 60 = 2,5 jam = 2 jam 30 menit. 07.00 + 2.30 = 09.30.'},
+{k:'TIU',q:'Harga sebuah kemeja Rp200.000 mendapat diskon 20%, lalu diskon tambahan 10% dari harga setelah diskon pertama. Harga akhirnya adalah…',o:['Rp140.000','Rp144.000','Rp150.000','Rp156.000','Rp160.000'],a:1,e:'200.000 × 0,8 = 160.000; 160.000 × 0,9 = 144.000. Diskon bertingkat tidak sama dengan diskon 30%.'},
+{k:'TIU',q:'Semua PNS wajib mengikuti apel pagi.\nSebagian pegawai kantor X adalah PNS.\nKesimpulan yang tepat adalah…',o:['Semua pegawai kantor X wajib mengikuti apel pagi','Sebagian pegawai kantor X wajib mengikuti apel pagi','Semua yang mengikuti apel pagi adalah PNS','Sebagian PNS tidak mengikuti apel pagi','Tidak dapat disimpulkan'],a:1,e:'Pegawai kantor X yang PNS pasti wajib apel. Karena hanya sebagian pegawai yang PNS, kesimpulannya sebagian pegawai kantor X wajib apel.'},
+{k:'TIU',q:'Jika hujan turun, jalan menjadi basah.\nJalan tidak basah.\nKesimpulan yang tepat adalah…',o:['Hujan turun','Hujan tidak turun','Jalan kering karena panas','Mungkin hujan turun','Tidak dapat disimpulkan'],a:1,e:'Modus tollens: jika p maka q; bukan q; jadi bukan p. Hujan tidak turun.'},
+{k:'TIU',q:'Lima orang A, B, C, D, dan E duduk berderet dari kiri ke kanan. A di ujung kiri, C tepat di tengah, B tepat di sebelah kanan C, dan D tidak duduk bersebelahan dengan A. Siapa yang duduk di posisi kedua dari kiri?',o:['A','B','C','D','E'],a:4,e:'A di posisi 1, C di 3, B di 4. Sisa posisi 2 dan 5 untuk D dan E. D tidak boleh di sebelah A (posisi 2), jadi D di posisi 5 dan E di posisi 2.'},
+{k:'TIU',q:'Perbandingan umur ayah dan anak adalah 7 : 2. Selisih umur mereka 30 tahun. Umur ayah sekarang adalah…',o:['35 tahun','40 tahun','42 tahun','45 tahun','49 tahun'],a:2,e:'Selisih bagian 7 − 2 = 5 bagian = 30 tahun, jadi 1 bagian = 6 tahun. Ayah = 7 × 6 = 42 tahun.'},
+{k:'TIU',q:'0,125 + 3/8 + 50% = …',o:['0,75','0,875','1','1,125','1,25'],a:2,e:'0,125 + 0,375 + 0,5 = 1.'},
+{k:'TIU',q:'A, C, F, J, O, …',o:['S','T','U','V','W'],a:2,e:'Lompatan huruf bertambah: +2, +3, +4, +5, lalu +6. O (15) + 6 = 21 = U.'},
+// ---------- TKP ----------
+{k:'TKP',q:'Seorang warga datang mengurus berkas lima menit sebelum jam layanan berakhir. Anda sudah bersiap pulang. Sikap Anda…',o:['Meminta warga datang lagi besok','Melayani warga sampai urusannya selesai','Melayani sebagian lalu meminta melanjutkan besok','Meminta rekan lain yang melayaninya','Menyampaikan bahwa jam layanan hampir habis dan hanya bisa menerima berkas'],s:[1,5,3,2,4],e:'Selama masih dalam jam layanan, warga berhak dilayani tuntas. Mengalihkan ke rekan atau menolak menunjukkan orientasi pelayanan yang rendah.'},
+{k:'TKP',q:'Atasan memberi tugas mendadak dengan tenggat besok pagi, padahal pekerjaan rutin Anda juga menumpuk. Sikap Anda…',o:['Menolak karena beban kerja sudah penuh','Mengerjakan tugas baru dan menunda yang rutin tanpa memberi tahu','Menyusun prioritas, mengerjakan keduanya, dan mengomunikasikan kendala kepada atasan bila perlu','Meminta rekan mengerjakan tugas rutin Anda','Mengerjakan semampunya saja'],s:[1,3,5,2,2],e:'Profesionalisme ditunjukkan dengan mengatur prioritas dan berkomunikasi terbuka, bukan menolak atau mengalihkan beban.'},
+{k:'TKP',q:'Anda ditempatkan di daerah dengan adat dan bahasa yang sangat berbeda dari daerah asal Anda. Sikap Anda…',o:['Bergaul hanya dengan sesama perantau','Mempelajari bahasa dan adat setempat serta aktif dalam kegiatan masyarakat','Mengajukan mutasi secepatnya','Menghormati adat setempat tetapi tidak ikut terlibat','Meminta masyarakat menyesuaikan diri dengan kebiasaan Anda'],s:[2,5,1,3,1],e:'Kemampuan beradaptasi sosial budaya terlihat dari kesediaan belajar dan terlibat aktif di lingkungan baru.'},
+{k:'TKP',q:'Kantor Anda mulai menerapkan aplikasi persuratan elektronik, tetapi Anda belum terbiasa. Sikap Anda…',o:['Tetap memakai cara manual karena lebih nyaman','Mempelajari aplikasi tersebut dan bertanya kepada rekan yang lebih paham','Menunggu pelatihan resmi dari kantor','Meminta rekan mengoperasikan aplikasi untuk Anda','Menggunakan aplikasi hanya jika diawasi atasan'],s:[1,5,3,2,1],e:'Aspek teknologi informasi dalam TKP menilai inisiatif untuk belajar dan memanfaatkan TIK dalam pekerjaan.'},
+{k:'TKP',q:'Rekan satu tim sering terlambat menyelesaikan bagiannya sehingga pekerjaan tim tertunda. Sikap Anda…',o:['Melaporkannya langsung kepada atasan','Membiarkan karena itu tanggung jawabnya','Mengerjakan bagiannya diam-diam','Mengajaknya bicara untuk mengetahui kendalanya dan mencari solusi bersama','Menegurnya di depan anggota tim lain'],s:[3,1,2,5,1],e:'Jejaring kerja yang baik dibangun lewat komunikasi langsung dan solusi bersama sebelum melibatkan atasan.'},
+{k:'TKP',q:'Seorang kenalan menawarkan sejumlah uang agar berkas perizinannya diproses lebih dulu. Sikap Anda…',o:['Menerima karena hanya sebagai tanda terima kasih','Menolak dengan tegas dan memproses berkas sesuai antrean','Menolak uangnya tetapi tetap mendahulukan berkasnya karena kenalan','Menerima lalu menyumbangkannya','Menyarankan agar uangnya diberikan setelah urusan selesai'],s:[1,5,2,1,1],e:'Integritas berarti menolak suap atau gratifikasi dan memperlakukan semua pemohon secara adil.'},
+{k:'TKP',q:'Di grup percakapan kantor beredar pesan yang menyudutkan kelompok agama tertentu dan mengajak membenci pemerintah. Sikap Anda…',o:['Ikut meneruskan pesan karena sudah ramai','Diam saja','Keluar dari grup','Mengingatkan anggota grup agar tidak menyebarkan konten tersebut dan melaporkannya kepada pihak berwenang bila perlu','Membalas dengan komentar yang menyindir pengirim'],s:[1,2,2,5,2],e:'Aspek antiradikalisme menilai keberanian mencegah penyebaran konten intoleran dengan cara yang santun dan sesuai aturan.'},
+{k:'TKP',q:'Hasil kerja Anda dikritik oleh atasan di depan rapat. Sikap Anda…',o:['Membela diri saat itu juga','Menerima kritik, mencatat masukan, dan memperbaiki hasil kerja','Merasa tersinggung dan mengurangi keaktifan','Menyalahkan data dari rekan','Diam lalu membicarakannya dengan rekan setelah rapat'],s:[2,5,1,1,2],e:'Pengendalian diri dan orientasi pengembangan diri ditunjukkan dengan menerima kritik sebagai bahan perbaikan.'},
+{k:'TKP',q:'Seorang warga lanjut usia kesulitan mengisi formulir daring di kantor layanan. Sikap Anda…',o:['Memintanya membawa anggota keluarga','Mendampingi dan membantu mengisi formulir sampai selesai','Memberikan petunjuk tertulis','Memintanya antre di loket bantuan meski antrean panjang','Mengisikan formulir tanpa menjelaskan isinya'],s:[2,5,3,3,4],e:'Pelayanan publik yang baik bersikap proaktif membantu kelompok rentan sambil tetap memastikan warga memahami isi formulirnya.'},
+{k:'TKP',q:'Anda mendapat kesempatan mengikuti pelatihan, tetapi jadwalnya bertepatan dengan akhir pekan. Sikap Anda…',o:['Menolak karena waktu libur','Mengikuti pelatihan dan menerapkan ilmunya dalam pekerjaan','Mengikuti hanya jika ada uang saku','Mengikuti setengah sesi','Menawarkan kesempatan itu kepada rekan lain'],s:[1,5,2,2,3],e:'Semangat berprestasi dan pengembangan diri terlihat dari kesediaan memanfaatkan kesempatan belajar.'},
+{k:'TKP',q:'Anda menemukan kesalahan data pada laporan yang sudah Anda kirim ke atasan. Sikap Anda…',o:['Membiarkan karena atasan mungkin tidak memeriksa','Segera memperbaiki dan memberi tahu atasan tentang revisinya','Menunggu sampai atasan menanyakan','Memperbaiki di arsip sendiri saja','Menyalahkan sistem yang digunakan'],s:[1,5,2,3,1],e:'Tanggung jawab dan kejujuran: kesalahan segera diakui dan diperbaiki secara terbuka.'},
+{k:'TKP',q:'Anda baru dipindahkan ke unit kerja baru dan belum mengenal rekan-rekan. Sikap Anda…',o:['Menunggu rekan yang menyapa lebih dulu','Memperkenalkan diri dan aktif menjalin komunikasi dengan rekan-rekan','Fokus bekerja tanpa perlu akrab','Hanya berinteraksi dengan atasan','Bergabung saat ada acara di luar kantor saja'],s:[2,5,3,1,3],e:'Kemampuan membangun jejaring kerja ditunjukkan dengan inisiatif menjalin hubungan sejak awal.'},
+{k:'TKP',q:'Seorang warga marah-marah karena menurutnya layanan kantor lambat. Sikap Anda…',o:['Membalas dengan nada tinggi','Mendengarkan keluhannya dengan tenang, meminta maaf atas ketidaknyamanan, lalu menjelaskan prosesnya','Memanggil petugas keamanan','Mengabaikannya sampai ia tenang','Menyarankan ia mengirim keluhan secara tertulis saja'],s:[1,5,2,1,3],e:'Pelayanan prima dan pengendalian diri: tetap tenang, empatik, dan memberikan penjelasan yang jelas.'},
+{k:'TKP',q:'Tim Anda harus bekerja sama dengan instansi lain yang memiliki prosedur berbeda. Sikap Anda…',o:['Memaksakan prosedur instansi sendiri','Mempelajari prosedur mereka dan menyepakati mekanisme kerja bersama','Menyerahkan semua koordinasi kepada atasan','Bekerja sendiri-sendiri sesuai prosedur masing-masing','Mengikuti prosedur mereka sepenuhnya tanpa diskusi'],s:[1,5,2,2,3],e:'Kerja sama lintas instansi membutuhkan kesediaan memahami pihak lain dan menyepakati cara kerja bersama.'},
+{k:'TKP',q:'Anda melihat rekan kerja memakai fasilitas kantor untuk keperluan pribadi secara berlebihan. Sikap Anda…',o:['Ikut memakai karena sudah biasa','Mengingatkannya secara pribadi dengan sopan','Langsung melaporkannya kepada atasan','Menyebarkan cerita itu ke rekan lain','Membiarkan karena bukan urusan Anda'],s:[1,5,3,1,2],e:'Integritas dan hubungan kerja yang baik: menegur secara santun lebih dahulu sebelum menempuh jalur formal.'}
+];
+const FULL={TWK:{pg:65,max:150,n:30},TIU:{pg:80,max:175,n:35},TKP:{pg:166,max:225,n:45}};
+const NAME={TWK:'Tes Wawasan Kebangsaan',TIU:'Tes Intelegensia Umum',TKP:'Tes Karakteristik Pribadi'};
+const L='ABCDE';
+const $=id=>document.getElementById(id);
+const store={get(){try{return JSON.parse(localStorage.getItem('cpnsHist')||'[]')}catch(e){return[]}},set(v){try{localStorage.setItem('cpnsHist',JSON.stringify(v))}catch(e){}}};
+let S=null,tick=null;
+
+// gambar LJK di kartu simulasi
+$('ljkArt').innerHTML=Array.from({length:15},(_,i)=>{const f=(i*7+3)%5;return `<div class="r"><span>${i+1}</span>${[0,1,2,3,4].map(j=>`<i class="${i<11&&j===f?'f':''}"></i>`).join('')}</div>`}).join('');
+
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function show(id){for(const s of ['home','exam','result'])$(s).classList.toggle('hide',s!==id);scrollTo(0,0)}
+function fmt(s){const m=Math.floor(s/60),x=s%60;return String(m).padStart(2,'0')+':'+String(x).padStart(2,'0')}
+
+function start(mode){
+  const learn=$('optLearn').checked,shuf=$('optShuffle').checked;
+  const kinds=mode==='ALL'?['TWK','TIU','TKP']:[mode];
+  let qs=[];for(const k of kinds){const g=Q.filter(q=>q.k===k);qs=qs.concat(shuf?shuffle(g):g)}
+  S={mode,learn,qs,ans:qs.map(()=>null),flag:qs.map(()=>false),i:0,left:Math.round(qs.length*100*60/110),started:Date.now()};
+  clearInterval(tick);
+  $('timer').classList.toggle('hide',learn);
+  if(!learn)tick=setInterval(()=>{S.left--;paintTimer();if(S.left<=0){clearInterval(tick);finish(true)}},1000);
+  paintTimer();render();show('exam');
+}
+function paintTimer(){const t=$('timer');t.textContent=fmt(Math.max(0,S.left));t.classList.toggle('low',S.left<=120)}
+function render(){
+  const q=S.qs[S.i],a=S.ans[S.i],reveal=S.learn&&a!==null;
+  $('subName').textContent=NAME[q.k];
+  $('progress').textContent=`Soal ${S.i+1} dari ${S.qs.length} · ${S.ans.filter(x=>x!==null).length} terjawab`;
+  $('qcard').innerHTML=`<div class="qno">${q.k} · Nomor ${S.i+1}</div><p class="qtext">${q.q}</p>`+
+    q.o.map((o,j)=>{let c='ch';if(a===j)c+=' on';if(reveal&&q.k!=='TKP'){if(j===q.a)c+=' right';else if(a===j)c+=' wrong'}
+      if(reveal&&q.k==='TKP'&&q.s[j]===5)c+=' right';
+      return `<button class="${c}" data-j="${j}"><span class="b">${L[j]}</span><span>${o}</span>${reveal&&q.k==='TKP'?`<span class="pt">${q.s[j]} poin</span>`:''}</button>`}).join('')+
+    (reveal?`<div class="exp"><b>${q.k==='TKP'?'Skor Anda: '+q.s[a]+' poin. ':a===q.a?'Benar. ':'Kurang tepat, jawaban: '+L[q.a]+'. '}</b>${q.e}</div>`:'');
+  $('prev').disabled=S.i===0;
+  $('next').textContent=S.i===S.qs.length-1?'Selesai':'Berikutnya';
+  $('flag').textContent=S.flag[S.i]?'Batal ragu-ragu':'Ragu-ragu';
+  $('grid').innerHTML=S.qs.map((_,k)=>`<button class="nb${S.flag[k]?' r':S.ans[k]!==null?' f':''}${k===S.i?' cur':''}" data-k="${k}" aria-label="Soal ${k+1}">${k+1}</button>`).join('');
+}
+$('qcard').addEventListener('click',e=>{const b=e.target.closest('.ch');if(!b)return;if(S.learn&&S.ans[S.i]!==null)return;S.ans[S.i]=+b.dataset.j;render()});
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.nb');if(!b)return;S.i=+b.dataset.k;render()});
+$('prev').onclick=()=>{if(S.i>0){S.i--;render()}};
+$('next').onclick=()=>{if(S.i<S.qs.length-1){S.i++;render()}else askFinish()};
+$('flag').onclick=()=>{S.flag[S.i]=!S.flag[S.i];render()};
+$('finish').onclick=askFinish;
+$('quit').onclick=()=>ask('Keluar dari ujian?','Jawaban Anda tidak akan dinilai dan tidak disimpan.',()=>{clearInterval(tick);S=null;home()});
+document.addEventListener('keydown',e=>{
+  if(!S||$('exam').classList.contains('hide')||!$('dlg').classList.contains('hide'))return;
+  const k=e.key.toUpperCase(),j='ABCDE12345'.indexOf(k);
+  if(j>-1&&!e.ctrlKey&&!e.metaKey){const c=$('qcard').querySelectorAll('.ch')[j%5];if(c)c.click()}
+  else if(e.key==='ArrowRight')$('next').click();else if(e.key==='ArrowLeft')$('prev').click();
+});
+
+let dlgCb=null;
+function ask(t,p,cb){$('dlgT').textContent=t;$('dlgP').textContent=p;dlgCb=cb;$('dlg').classList.remove('hide');$('dlgYes').focus()}
+$('dlgNo').onclick=()=>$('dlg').classList.add('hide');
+$('dlgYes').onclick=()=>{$('dlg').classList.add('hide');dlgCb&&dlgCb()};
+function askFinish(){const e=S.ans.filter(x=>x===null).length,r=S.flag.filter(Boolean).length;
+  ask('Selesaikan ujian?',(e?`Masih ada ${e} soal kosong. `:'Semua soal sudah dijawab. ')+(r?`${r} soal ditandai ragu-ragu.`:''),()=>finish(false))}
+
+function score(){
+  const out={};
+  for(const k of ['TWK','TIU','TKP']){const idx=S.qs.map((q,i)=>q.k===k?i:-1).filter(i=>i>-1);if(!idx.length)continue;
+    let v=0,ok=0;for(const i of idx){const q=S.qs[i],a=S.ans[i];if(a===null)continue;if(k==='TKP'){v+=q.s[a];if(q.s[a]===5)ok++}else if(a===q.a){v+=5;ok++}}
+    const max=idx.length*5,pg=Math.ceil(FULL[k].pg*max/FULL[k].max);
+    out[k]={v,max,pg,ok,n:idx.length,pass:v>=pg};}
+  return out;
+}
+let lastRes=null,filter='all';
+function finish(timeout){
+  clearInterval(tick);
+  const r=score(),ks=Object.keys(r),tot=ks.reduce((s,k)=>s+r[k].v,0),max=ks.reduce((s,k)=>s+r[k].max,0),pass=ks.every(k=>r[k].pass);
+  lastRes={r,tot,max,pass,timeout};
+  const h=store.get();h.unshift({d:new Date().toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}),m:S.mode,learn:S.learn,tot,max,pass,dur:Math.round((Date.now()-S.started)/60000)});store.set(h.slice(0,10));
+  $('vTitle').textContent=pass?(ks.length>1?'Lolos semua ambang batas':'Lolos ambang batas'):'Belum lolos ambang batas';
+  $('vSub').textContent=(timeout?'Waktu habis. ':'')+(pass?'Pertahankan dan coba ulangi dengan urutan soal berbeda.':'Pelajari pembahasan di bawah, terutama soal yang salah, lalu coba lagi.');
+  $('vTotal').innerHTML=`${tot}<small>dari ${max} poin</small>`;
+  $('subs').innerHTML=ks.map(k=>{const x=r[k];return `<div class="srow"><div class="nm">${k}<small>${k==='TKP'?x.ok+' jawaban terbaik':x.ok+' dari '+x.n+' benar'}</small></div>
+    <div class="track" title="Ambang batas ${x.pg}"><div class="fill${x.pass?' pass':''}" style="width:0" data-w="${x.v/x.max*100}"></div><div class="pg" style="left:${x.pg/x.max*100}%"></div></div>
+    <div class="v">${x.v} / ${x.max}<small>ambang ${x.pg} · ${x.pass?'lolos':'belum'}</small></div></div>`}).join('')+
+    `<p class="note" style="margin:0">Garis merah adalah ambang batas yang disesuaikan ke jumlah soal latihan (dari TWK 65/150, TIU 80/175, TKP 166/225).</p>`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{for(const f of document.querySelectorAll('.fill'))f.style.width=f.dataset.w+'%'}));
+  filter='all';paintReview();show('result');
+}
+function paintReview(){
+  const wrong=i=>{const q=S.qs[i],a=S.ans[i];return a===null||(q.k==='TKP'?q.s[a]<5:a!==q.a)};
+  const nW=S.qs.filter((_,i)=>wrong(i)).length,nR=S.flag.filter(Boolean).length;
+  $('flt').innerHTML=[['all','Semua ('+S.qs.length+')'],['wrong','Salah / kurang ('+nW+')'],['flag','Ragu-ragu ('+nR+')']].map(([v,t])=>`<button class="btn${filter===v?' on':''}" data-f="${v}">${t}</button>`).join('');
+  $('rev').innerHTML=S.qs.map((q,i)=>{if(filter==='wrong'&&!wrong(i))return'';if(filter==='flag'&&!S.flag[i])return'';const a=S.ans[i];
+    return `<article class="card"><div class="qno">${q.k} · Nomor ${i+1}${a===null?' · tidak dijawab':''}</div><p class="qtext">${q.q}</p>`+
+    q.o.map((o,j)=>{let c='ch';if(q.k==='TKP'){if(q.s[j]===5)c+=' right';else if(a===j)c+=' wrong'}else{if(j===q.a)c+=' right';else if(a===j)c+=' wrong'}
+      if(a===j)c+=' on';return `<div class="${c}"><span class="b">${L[j]}</span><span>${o}</span>${q.k==='TKP'?`<span class="pt">${q.s[j]} poin</span>`:''}</div>`}).join('')+
+    `<div class="exp">${q.e}</div></article>`}).join('')||'<p class="note">Tidak ada soal pada filter ini.</p>';
+}
+$('flt').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;filter=b.dataset.f;paintReview()});
+$('again').onclick=()=>start(S.mode);
+$('home2').onclick=home;
+
+function home(){
+  const h=store.get(),nm={ALL:'Simulasi lengkap',TWK:'TWK',TIU:'TIU',TKP:'TKP'};
+  $('histBox').innerHTML=h.length?`<h3>Riwayat latihan di perangkat ini</h3><table class="stack"><thead><tr><th>Waktu</th><th>Tes</th><th>Nilai</th><th>Durasi</th><th>Hasil</th></tr></thead><tbody>`+
+    h.map(x=>`<tr><td>${x.d}</td><td>${nm[x.m]}${x.learn?' (belajar)':''}</td><td class="n">${x.tot} / ${x.max}</td><td class="n">${x.dur} menit</td><td style="color:var(${x.pass?'--ok':'--bad'});font-weight:700">${x.pass?'Lolos':'Belum lolos'}</td></tr>`).join('')+'</tbody></table>':'';
+  show('home');
+}
+$('modes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)start(b.dataset.m)});
+home();
+}
+</script>
+</body>
+</html>
