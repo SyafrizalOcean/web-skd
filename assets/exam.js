@@ -92,7 +92,7 @@ function finish(timeout) {
 function finishSKD(timeout, dur) {
   const { out, tags } = scoreSKD(), ks = Object.keys(out);
   const tot = ks.reduce((s, k) => s + out[k].v, 0), max = ks.reduce((s, k) => s + out[k].max, 0), pass = ks.every(k => out[k].pass);
-  const full = ks.length === 3 && ks.every(k => out[k].n === FULL[k].n);
+  const full = ks.every(k => out[k].n === FULL[k].n);
   const rows = ks.map(k => { const x = out[k]; return { name: k, sub: k === 'TKP' ? `${x.ok} jawaban terbaik` : `${x.ok} dari ${x.n} benar`, v: x.v, max: x.max, pg: x.pg, pass: x.pass, note: `ambang ${x.pg} · ${x.pass ? 'lolos' : 'belum'}` }; });
   const summary = { tes: X.title, mode_belajar: X.learn, waktu_habis: timeout, durasi_menit: Math.round(dur / 60), batas_waktu_menit: Math.round(X.timeSec / 60), total: tot, total_maks: max, lolos_semua: pass,
     subtes: Object.fromEntries(ks.map(k => [k, { nilai: out[k].v, maks: out[k].max, ambang_batas: out[k].pg, benar_atau_terbaik: out[k].ok, kosong: out[k].empty, jumlah_soal: out[k].n }])),
@@ -101,7 +101,7 @@ function finishSKD(timeout, dur) {
     kind: X.kind, title: pass ? (ks.length > 1 ? 'Lolos semua ambang batas' : 'Lolos ambang batas') : 'Belum lolos ambang batas',
     sub: (timeout ? 'Waktu habis. ' : '') + (pass ? 'Pertahankan dan ulangi dengan urutan soal berbeda.' : 'Pelajari pembahasan, terutama soal yang salah, lalu coba lagi.'),
     total: tot, totalSub: `dari ${max} poin`, rows,
-    note: full ? 'Garis kuning adalah ambang batas resmi formasi umum: TWK 65, TIU 80, TKP 166.' : 'Garis kuning adalah ambang batas yang disesuaikan proporsional ke jumlah soal (dari TWK 65/150, TIU 80/175, TKP 166/225).',
+    note: full ? 'Garis kuning adalah ambang batas resmi formasi umum' + (ks.length === 3 ? ': TWK 65, TIU 80, TKP 166.' : ` untuk ${ks[0]}: ${out[ks[0]].pg}.`) : 'Garis kuning adalah ambang batas yang disesuaikan proporsional ke jumlah soal (dari TWK 65/150, TIU 80/175, TKP 166/225).',
     review: { items: X.items, ans: X.ans, flag: X.flag },
     again: () => startSKD(X0.sec, X0.learn, X0.shuf),
     attempt: { kind: X.kind, title: X.title, score: tot, max_score: max, passed: pass, duration_sec: dur, detail: { subtes: summary.subtes, per_materi: summary.per_materi, jawaban: X.items.map((t, i) => [t.q.id, X.ans[i]]) } },
@@ -165,12 +165,20 @@ const RESULT = (() => {
   async function runAI() {
     const out = $('aiOut'), btn = $('aiBtn');
     btn.classList.add('hide');
-    out.innerHTML = '<p class="mute"><span class="spin"></span> AI sedang menganalisis hasil Anda…</p>';
+    // Progres perkiraan: AI tidak mengirim progres asli, jadi persentase naik mendekati 95% lalu 100% saat jawaban tiba
+    const draw = R.ai.kind === 'DRAW', tau = draw ? 11000 : 7000, t0 = Date.now();
+    out.innerHTML = `<div class="aiprog"><div class="row"><span id="aiStage">Mengirim hasil tes…</span><span class="sp"></span><b id="aiPct">0%</b></div><div class="kbar"><i id="aiBar" style="width:0;transition:width .3s"></i></div><p class="small mute" id="aiNote">Biasanya selesai dalam 5–20 detik.</p></div>`;
+    const stage = (p, t) => p >= 100 ? 'Selesai' : t > 30000 ? 'Server AI sedang ramai, sistem mencoba lagi otomatis…' : p < 15 ? 'Mengirim hasil tes…' : p < 45 ? (draw ? 'AI mengamati gambar Anda…' : 'AI membaca jawaban Anda…') : p < 80 ? 'Menyusun analisis dan saran…' : 'Hampir selesai…';
+    const paint = (p) => { const t = Date.now() - t0, s = $('aiStage'); if (!s) return; $('aiPct').textContent = Math.floor(p) + '%'; $('aiBar').style.width = p + '%'; s.textContent = stage(p, t); };
+    const prog = setInterval(() => paint(95 * (1 - Math.exp(-(Date.now() - t0) / tau))), 200);
     try {
       const text = await API.ai(R.ai.kind, R.ai.summary, R.ai.images);
+      clearInterval(prog); paint(100);
+      await new Promise(r => setTimeout(r, 350));
       out.innerHTML = md(text);
       API.setAI(R.id, text);
     } catch (e) {
+      clearInterval(prog);
       out.innerHTML = `<p class="msg">${esc(e.message)}</p>`;
       if (API.online) { btn.classList.remove('hide'); btn.textContent = 'Coba analisis lagi'; }
     }

@@ -176,6 +176,10 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ai .out h4{font-size:17px;margin:16px 0 6px}
 .ai .out ul{margin:6px 0;padding-left:20px}
 .ai .out p{margin:8px 0}
+.aiprog{max-width:560px}
+.aiprog .row{font-weight:600;margin-bottom:8px}
+.aiprog b{font-size:20px;color:var(--acc);font-variant-numeric:tabular-nums}
+.aiprog .kbar{height:10px;margin-bottom:8px}
 .spin{display:inline-block;width:18px;height:18px;border:3px solid var(--soft);border-top-color:var(--acc);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-3px}
 @keyframes sp{to{transform:rotate(360deg)}}
 .rhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:30px 0 14px}

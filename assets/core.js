@@ -18,7 +18,7 @@ const md = (txt) => {
   for (let l of lines) {
     const t = l.trim();
     const li = t.match(/^([-*•]|\d+[.)])\s+(.*)$/);
-    if (li) { if (!inList) { out += '<ul>'; inList = true; } out += '<li>' + li[2] + '</li>'; continue; }
+    if (li) { if (!inList) { out += '<ul>'; inList = true; } out += '<li>' + li[2].replace(/^([-*•]\s+)+/, '') + '</li>'; continue; }
     if (inList) { out += '</ul>'; inList = false; }
     const h = t.match(/^#{1,6}\s+(.*)$/);
     if (h) out += '<h4>' + h[1] + '</h4>'; else if (t) out += '<p>' + t + '</p>';
