@@ -1,0 +1,311 @@
+/* Inti aplikasi: utilitas, lapisan data (Supabase atau mode demo), autentikasi, router, halaman umum */
+window.APP = (() => {
+const cfg = window.APP_CONFIG || {};
+const ONLINE = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && window.supabase);
+const sb = ONLINE ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } }) : null;
+
+/* ---------- utilitas ---------- */
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const fmtTime = (s) => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(x).padStart(2, '0'); };
+const fmtDate = (d) => new Date(d).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+let toastT;
+const toast = (msg) => { let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); } t.textContent = msg; t.classList.remove('hide'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('hide'), 3500); };
+const md = (txt) => {
+  const lines = esc(txt).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').split(/\n/);
+  let out = '', inList = false;
+  for (let l of lines) {
+    const t = l.trim();
+    const li = t.match(/^([-*•]|\d+[.)])\s+(.*)$/);
+    if (li) { if (!inList) { out += '<ul>'; inList = true; } out += '<li>' + li[2] + '</li>'; continue; }
+    if (inList) { out += '</ul>'; inList = false; }
+    const h = t.match(/^#{1,6}\s+(.*)$/);
+    if (h) out += '<h4>' + h[1] + '</h4>'; else if (t) out += '<p>' + t + '</p>';
+  }
+  if (inList) out += '</ul>';
+  return out;
+};
+let dlgCb = null;
+function ask(title, text, cb, yes = 'Ya', no = 'Kembali') {
+  $('dlgT').textContent = title; $('dlgP').textContent = text; $('dlgYes').textContent = yes; $('dlgNo').textContent = no;
+  $('dlgNo').classList.toggle('hide', !no);
+  dlgCb = cb; $('dlg').classList.remove('hide'); $('dlgYes').focus();
+}
+$('dlgNo').onclick = () => $('dlg').classList.add('hide');
+$('dlgYes').onclick = () => { $('dlg').classList.add('hide'); const f = dlgCb; dlgCb = null; f && f(); };
+
+/* ---------- penyimpanan lokal (mode demo) ---------- */
+const local = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+};
+
+/* ---------- lapisan data ---------- */
+const API = {
+  online: ONLINE, sb,
+  async session() { if (!ONLINE) return { user: { id: 'demo', email: 'tamu@demo' } }; const { data } = await sb.auth.getSession(); return data.session; },
+  async signUp(name, email, password) {
+    const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name: name }, emailRedirectTo: cfg.SITE_URL || location.href.split('#')[0] } });
+    if (error) throw error; return data;
+  },
+  async signIn(email, password) { const { data, error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw error; return data; },
+  async resend(email) { const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: cfg.SITE_URL || location.href.split('#')[0] } }); if (error) throw error; },
+  async forgot(email) { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: cfg.SITE_URL || location.href.split('#')[0] }); if (error) throw error; },
+  async setPassword(pw) { const { error } = await sb.auth.updateUser({ password: pw }); if (error) throw error; },
+  async signOut() { if (ONLINE) await sb.auth.signOut(); },
+  async profile(user) {
+    if (!ONLINE) return { id: 'demo', full_name: local.get('demoName', 'Tamu'), email: '', role: 'user', blocked: false };
+    const { data, error } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
+    if (error) throw error;
+    return data || { id: user.id, full_name: user.user_metadata?.full_name || '', email: user.email, role: 'user', blocked: false };
+  },
+  async updateName(name) {
+    if (!ONLINE) { local.set('demoName', name); return; }
+    const { error } = await sb.from('profiles').update({ full_name: name }).eq('id', S.user.id); if (error) throw error;
+  },
+  async saveAttempt(a) {
+    if (!ONLINE) { const h = local.get('demoAttempts', []); a.id = 'L' + Date.now(); a.created_at = new Date().toISOString(); h.unshift(a); local.set('demoAttempts', h.slice(0, 50)); return a.id; }
+    const { data, error } = await sb.from('attempts').insert({ user_id: S.user.id, kind: a.kind, title: a.title, score: a.score, max_score: a.max_score, passed: a.passed, duration_sec: a.duration_sec, detail: a.detail }).select('id').single();
+    if (error) throw error; return data.id;
+  },
+  async setAI(id, text) {
+    if (!id) return;
+    if (!ONLINE) { const h = local.get('demoAttempts', []); const x = h.find(r => r.id === id); if (x) { x.ai_feedback = text; local.set('demoAttempts', h); } return; }
+    await sb.from('attempts').update({ ai_feedback: text }).eq('id', id);
+  },
+  async myAttempts() {
+    if (!ONLINE) return local.get('demoAttempts', []);
+    const { data, error } = await sb.from('attempts').select('id,kind,title,score,max_score,passed,duration_sec,ai_feedback,created_at').eq('user_id', S.user.id).order('created_at', { ascending: false }).limit(100);
+    if (error) throw error; return data;
+  },
+  async ai(kind, summary, images) {
+    if (!ONLINE) throw new Error('Penilaian AI aktif setelah Supabase dan Gemini dihubungkan (lihat README).');
+    const { data, error } = await sb.functions.invoke('ai-feedback', { body: { kind, summary, images: images || [] } });
+    if (error) {
+      let m = error.message; try { const j = await error.context.json(); m = j.error || m; } catch (e) { }
+      throw new Error(m);
+    }
+    if (data?.error) throw new Error(data.error);
+    return data.text;
+  },
+  async questions() {
+    if (!ONLINE) return [];
+    const { data, error } = await sb.from('questions').select('*');
+    if (error) { console.warn(error); return []; }
+    return data;
+  }
+};
+
+/* ---------- state ---------- */
+const S = { user: null, profile: null, view: null, busy: null, banks: {} };
+
+/* gabungkan bank bawaan dengan soal dari database (hasil edit admin) */
+function mergeBank(base, rows, bank) {
+  const map = new Map(base.map(q => [q.id, { ...q }]));
+  for (const r of rows.filter(r => r.bank === bank)) {
+    const cur = map.get(r.id);
+    if (cur && cur.fo) { cur.active = r.active; continue; }
+    map.set(r.id, { ...(cur || {}), id: r.id, k: r.k, t: r.t || '', q: r.q, o: r.o, a: r.a, s: r.s, e: r.e || '', active: r.active, src: 'db' });
+  }
+  return [...map.values()];
+}
+async function loadBanks() {
+  const rows = await API.questions();
+  S.banks.SKD = mergeBank(window.SKD_BANK, rows, 'SKD');
+  S.banks.KOG = mergeBank(window.KOG_BANK, rows, 'KOG');
+  S.qrows = rows;
+}
+
+/* ---------- tampilan ---------- */
+const VIEWS = ['vAuth', 'vHome', 'vExam', 'vResult', 'vKra', 'vDisc', 'vDraw', 'vHist', 'vAcc', 'vAdmin'];
+function show(id) {
+  for (const v of VIEWS) $(v).classList.toggle('hide', v !== id);
+  S.view = id;
+  document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.v === id));
+  scrollTo(0, 0);
+}
+function paintNav() {
+  const inApp = !!S.user;
+  $('nav').classList.toggle('hide', !inApp);
+  $('navAdmin').classList.toggle('hide', !(S.profile && S.profile.role === 'admin'));
+  $('who').textContent = S.profile ? (S.profile.full_name || S.user.email || '') : '';
+  $('demoBanner').classList.toggle('hide', ONLINE);
+}
+
+/* ---------- router ---------- */
+const PAGES = { beranda: 'vHome', riwayat: 'vHist', akun: 'vAcc', admin: 'vAdmin', masuk: 'vAuth' };
+let skipHash = false;
+function setHash(h) { if (location.hash !== '#' + h) { skipHash = true; location.hash = h; } }
+function go(page) { if (location.hash !== '#' + page) { skipHash = true; location.hash = page; } route(page); }
+function route(page) {
+  page = page || location.hash.slice(1) || 'beranda';
+  if (!S.user) { show('vAuth'); return; }
+  if (S.busy) { // sedang tes
+    ask('Tinggalkan tes?', 'Jawaban pada tes yang sedang berjalan tidak akan disimpan.', () => { S.busy.stop && S.busy.stop(); S.busy = null; route(page); }, 'Tinggalkan', 'Lanjutkan tes');
+    skipHash = true; location.hash = 'tes'; return;
+  }
+  if (page === 'tes' || page === 'hasil') { if (S.view === 'vResult' && page === 'hasil') return; page = 'beranda'; }
+  if (page === 'masuk') page = 'beranda';
+  const v = PAGES[page] || 'vHome';
+  if (v === 'vHome') paintHome();
+  if (v === 'vHist') paintHist();
+  if (v === 'vAcc') paintAcc();
+  if (v === 'vAdmin') { if (S.profile.role !== 'admin') { toast('Halaman ini khusus admin.'); return go('beranda'); } window.ADMIN && ADMIN.open(); }
+  show(v);
+}
+addEventListener('hashchange', () => { if (skipHash) { skipHash = false; return; } route(); });
+
+/* ---------- autentikasi ---------- */
+function authMsg(text, type = '') { const m = $('authMsg'); m.className = 'msg' + (type ? ' ' + type : ''); m.innerHTML = text; m.classList.toggle('hide', !text); }
+function authTab(t) {
+  for (const x of ['login', 'daftar', 'lupa']) $('f_' + x).classList.toggle('hide', x !== t);
+  document.querySelectorAll('#authTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  $('authTabs').classList.toggle('hide', t === 'lupa');
+  authMsg('');
+}
+document.querySelectorAll('#authTabs button').forEach(b => b.onclick = () => authTab(b.dataset.t));
+$('toLupa').onclick = () => authTab('lupa');
+$('backLogin').onclick = () => authTab('login');
+const errText = (e) => {
+  const m = (e && e.message) || String(e);
+  if (/invalid login credentials/i.test(m)) return 'Email atau kata sandi salah.';
+  if (/email not confirmed/i.test(m)) return 'Email belum diverifikasi. Buka email verifikasi yang kami kirim saat pendaftaran.';
+  if (/already registered|already been registered/i.test(m)) return 'Email ini sudah terdaftar. Silakan masuk atau gunakan "Lupa kata sandi".';
+  if (/rate limit|too many/i.test(m)) return 'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.';
+  if (/password should be|at least/i.test(m)) return 'Kata sandi minimal 8 karakter.';
+  return m;
+};
+async function withBtn(btn, fn) { const t = btn.textContent; btn.disabled = true; btn.innerHTML = '<span class="spin"></span>'; try { await fn(); } finally { btn.disabled = false; btn.textContent = t; } }
+$('f_login').onsubmit = (e) => {
+  e.preventDefault();
+  const email = $('lEmail').value.trim(), pw = $('lPass').value;
+  withBtn($('lBtn'), async () => {
+    try { await API.signIn(email, pw); }
+    catch (err) {
+      const t = errText(err);
+      authMsg(esc(t) + (/belum diverifikasi/.test(t) ? ' <button type="button" class="btn sm" id="resendBtn">Kirim ulang email verifikasi</button>' : ''), 'err');
+      const rb = $('resendBtn'); if (rb) rb.onclick = () => withBtn(rb, async () => { try { await API.resend(email); authMsg('Email verifikasi dikirim ulang ke ' + esc(email) + '. Periksa juga folder spam.', 'ok'); } catch (x) { authMsg(esc(errText(x)), 'err'); } });
+    }
+  });
+};
+$('f_daftar').onsubmit = (e) => {
+  e.preventDefault();
+  const name = $('dName').value.trim(), email = $('dEmail').value.trim(), pw = $('dPass').value, pw2 = $('dPass2').value;
+  if (pw.length < 8) return authMsg('Kata sandi minimal 8 karakter.', 'err');
+  if (pw !== pw2) return authMsg('Konfirmasi kata sandi tidak sama.', 'err');
+  withBtn($('dBtn'), async () => {
+    try {
+      const d = await API.signUp(name, email, pw);
+      if (d.user && Array.isArray(d.user.identities) && d.user.identities.length === 0) return authMsg('Email ini sudah terdaftar. Silakan masuk atau gunakan "Lupa kata sandi".', 'err');
+      $('f_daftar').reset(); authTab('login'); $('lEmail').value = email;
+      authMsg('<b>Pendaftaran berhasil.</b> Kami mengirim tautan verifikasi ke <b>' + esc(email) + '</b>. Klik tautan itu, lalu masuk dengan email dan kata sandi Anda. Periksa juga folder spam.', 'ok');
+    } catch (err) { authMsg(esc(errText(err)), 'err'); }
+  });
+};
+$('f_lupa').onsubmit = (e) => {
+  e.preventDefault();
+  const email = $('fEmail').value.trim();
+  withBtn($('fBtn'), async () => {
+    try { await API.forgot(email); authMsg('Jika email terdaftar, tautan untuk membuat kata sandi baru sudah dikirim ke ' + esc(email) + '.', 'ok'); }
+    catch (err) { authMsg(esc(errText(err)), 'err'); }
+  });
+};
+$('logout').onclick = () => ask('Keluar dari akun?', 'Anda perlu masuk lagi untuk berlatih.', async () => { await API.signOut(); if (!ONLINE) { entering = null; S.user = null; paintNav(); show('vAuth'); } });
+
+let entering = null;
+async function enter(user) {
+  if (entering === user.id) return;
+  entering = user.id;
+  S.user = user;
+  try { S.profile = await API.profile(user); } catch (e) { S.profile = { full_name: '', role: 'user' }; }
+  if (S.profile.blocked) { await API.signOut(); entering = null; S.user = null; paintNav(); show('vAuth'); authMsg('Akun Anda dinonaktifkan oleh admin. Hubungi pengelola situs.', 'err'); return; }
+  await loadBanks();
+  paintNav();
+  route();
+}
+
+/* ---------- beranda ---------- */
+function paintHome() {
+  const n = (S.profile.full_name || '').split(' ')[0];
+  $('hello').textContent = n ? 'Halo, ' + n : 'Selamat datang';
+  const sk = S.banks.SKD.filter(q => q.active !== false), c = (k) => sk.filter(q => q.k === k).length;
+  $('cntAll').textContent = sk.length;
+  const t = (k) => Math.round(100 * c(k) / 110);
+  $('metaAll').textContent = `${sk.length} soal · ${Math.round(100 * sk.length / 110)} menit`;
+  $('metaTWK').textContent = `${c('TWK')} soal · ${t('TWK')} menit`;
+  $('metaTIU').textContent = `${c('TIU')} soal · ${t('TIU')} menit`;
+  $('metaTKP').textContent = `${c('TKP')} soal · ${t('TKP')} menit`;
+  $('metaKOG').textContent = `${S.banks.KOG.filter(q => q.active !== false).length} soal · 25 menit`;
+}
+$('ljkArt').innerHTML = Array.from({ length: 15 }, (_, i) => { const f = (i * 7 + 3) % 5; return `<div class="r"><span>${i + 1}</span>${[0, 1, 2, 3, 4].map(j => `<i class="${i < 11 && j === f ? 'f' : ''}"></i>`).join('')}</div>`; }).join('');
+document.querySelectorAll('[data-start]').forEach(b => b.onclick = () => {
+  const m = b.dataset.start, learn = $('optLearn').checked, shuf = $('optShuffle').checked;
+  if (m.startsWith('SKD')) EXAM.startSKD(m.slice(4), learn, shuf);
+  else if (m === 'KOG') EXAM.startKOG(learn, shuf);
+  else if (m === 'KRA') PSI.kraepelin();
+  else if (m === 'DISC') PSI.disc();
+  else if (m.startsWith('DRAW')) PSI.draw(m.slice(5));
+});
+
+/* ---------- riwayat ---------- */
+const KIND = { 'SKD-ALL': 'Simulasi SKD lengkap', 'SKD-TWK': 'TWK', 'SKD-TIU': 'TIU', 'SKD-TKP': 'TKP', 'KOG': 'Psikotes kognitif', 'KRA': 'Kraepelin', 'DISC': 'Kepribadian DISC', 'DRAW-W': 'Wartegg', 'DRAW-O': 'Gambar orang', 'DRAW-P': 'Gambar pohon' };
+async function paintHist() {
+  $('histList').innerHTML = '<p class="mute"><span class="spin"></span> Memuat…</p>';
+  try {
+    const h = await API.myAttempts();
+    if (!h.length) { $('histList').innerHTML = '<div class="card"><p class="mute">Belum ada riwayat. Mulai latihan dari beranda.</p></div>'; return; }
+    const best = {}; h.forEach(r => { if (r.max_score) best[r.kind] = Math.max(best[r.kind] || 0, r.score / r.max_score); });
+    $('histList').innerHTML = `<div class="tbl"><table class="stack"><thead><tr><th>Waktu</th><th>Tes</th><th class="n">Nilai</th><th class="n">Durasi</th><th>Hasil</th><th>Analisis AI</th></tr></thead><tbody>` +
+      h.map((r, i) => `<tr><td>${esc(fmtDate(r.created_at))}</td><td>${esc(KIND[r.kind] || r.kind)}</td><td class="n">${r.max_score ? esc(r.score) + ' / ' + esc(r.max_score) : '–'}</td><td class="n">${r.duration_sec ? esc(Math.round(r.duration_sec / 60)) + ' mnt' : '–'}</td><td>${r.passed === true ? '<b style="color:var(--ok)">Lolos</b>' : r.passed === false ? '<b style="color:var(--bad)">Belum lolos</b>' : '–'}</td><td>${r.ai_feedback ? `<button class="btn sm" data-ai="${i}">Lihat</button>` : '<span class="mute">–</span>'}</td></tr>`).join('') + '</tbody></table></div>';
+    $('histList').querySelectorAll('[data-ai]').forEach(b => b.onclick = () => { const r = h[+b.dataset.ai]; $('aiDlgT').textContent = (KIND[r.kind] || r.kind) + ' · ' + fmtDate(r.created_at); $('aiDlgB').innerHTML = md(r.ai_feedback); $('aiDlg').classList.remove('hide'); });
+  } catch (e) { $('histList').innerHTML = `<p class="msg err">${esc(e.message)}</p>`; }
+}
+$('aiDlgX').onclick = () => $('aiDlg').classList.add('hide');
+
+/* ---------- akun ---------- */
+function paintAcc() {
+  $('accName').value = S.profile.full_name || '';
+  $('accEmail').textContent = ONLINE ? S.user.email : 'Mode demo (belum terhubung ke Supabase)';
+  $('accRole').textContent = S.profile.role === 'admin' ? 'Admin' : 'Peserta';
+  $('accMsg').classList.add('hide');
+}
+$('f_name').onsubmit = (e) => { e.preventDefault(); const n = $('accName').value.trim(); if (!n) return; withBtn($('accNameBtn'), async () => { try { await API.updateName(n); S.profile.full_name = n; paintNav(); toast('Nama disimpan.'); } catch (x) { toast(x.message); } }); };
+$('f_pass').onsubmit = (e) => {
+  e.preventDefault(); const a = $('accP1').value, b = $('accP2').value, m = $('accMsg');
+  m.classList.remove('hide');
+  if (!ONLINE) { m.className = 'msg err'; m.textContent = 'Fitur ini aktif setelah Supabase terhubung.'; return; }
+  if (a.length < 8) { m.className = 'msg err'; m.textContent = 'Kata sandi minimal 8 karakter.'; return; }
+  if (a !== b) { m.className = 'msg err'; m.textContent = 'Konfirmasi kata sandi tidak sama.'; return; }
+  withBtn($('accPassBtn'), async () => { try { await API.setPassword(a); $('f_pass').reset(); m.className = 'msg ok'; m.textContent = 'Kata sandi berhasil diganti.'; } catch (x) { m.className = 'msg err'; m.textContent = errText(x); } });
+};
+
+/* ---------- reset kata sandi dari email ---------- */
+$('f_reset').onsubmit = (e) => {
+  e.preventDefault(); const a = $('rsP1').value, b = $('rsP2').value, m = $('rsMsg');
+  m.classList.remove('hide'); m.className = 'msg err';
+  if (a.length < 8) { m.textContent = 'Kata sandi minimal 8 karakter.'; return; }
+  if (a !== b) { m.textContent = 'Konfirmasi kata sandi tidak sama.'; return; }
+  withBtn($('rsBtn'), async () => { try { await API.setPassword(a); $('rsDlg').classList.add('hide'); toast('Kata sandi baru tersimpan.'); } catch (x) { m.textContent = errText(x); } });
+};
+
+/* ---------- mulai ---------- */
+async function boot() {
+  const h = location.hash;
+  const urlErr = /error_description=([^&]+)/.exec(h);
+  if (!ONLINE) { await enter({ id: 'demo', email: '' }); return; }
+  let first = true;
+  sb.auth.onAuthStateChange((ev, session) => {
+    if (ev === 'PASSWORD_RECOVERY') { $('rsDlg').classList.remove('hide'); }
+    if (ev === 'SIGNED_IN' && session && (!S.user || S.user.id !== session.user.id)) { setTimeout(() => enter(session.user), 0); }
+    if (ev === 'SIGNED_OUT') { entering = null; S.user = null; S.profile = null; paintNav(); show('vAuth'); authTab('login'); }
+  });
+  const s = await API.session();
+  if (/type=signup/.test(h) && s) toast('Email berhasil diverifikasi. Selamat datang!');
+  if (/^#(access_token|error)/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + '#beranda');
+  if (s && first) { first = false; await enter(s.user); }
+  else { paintNav(); show('vAuth'); if (urlErr) authMsg('Tautan tidak valid atau sudah kedaluwarsa (' + esc(decodeURIComponent(urlErr[1].replace(/\+/g, ' '))) + '). Silakan minta tautan baru.', 'err'); }
+}
+
+return { $, esc, shuffle, fmtTime, fmtDate, toast, md, ask, local, API, S, show, go, route, setHash, KIND, boot, withBtn, loadBanks };
+})();

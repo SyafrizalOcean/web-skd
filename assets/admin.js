@@ -1,0 +1,154 @@
+/* Panel admin: ringkasan, pengguna, hasil tes, bank soal */
+window.ADMIN = (() => {
+const { $, esc, toast, ask, md, API, S, fmtDate, KIND, withBtn } = APP;
+const sb = API.sb;
+let tab = 'sum', users = [], atts = [], qFilter = { bank: 'SKD', k: '', s: '' };
+
+function open() {
+  if (!API.online) { $('admBody').innerHTML = '<div class="card"><p>Panel admin aktif setelah web terhubung ke Supabase. Ikuti langkah di README untuk mengisi <code>assets/config.js</code>.</p></div>'; return; }
+  setTab(tab);
+}
+function setTab(t) {
+  tab = t;
+  document.querySelectorAll('#admTabs button').forEach(b => b.classList.toggle('pri', b.dataset.a === t));
+  $('admBody').innerHTML = '<p class="mute"><span class="spin"></span> Memuat…</p>';
+  ({ sum: paintSum, users: paintUsers, att: paintAtt, q: paintQ })[t]().catch(e => { $('admBody').innerHTML = `<p class="msg err">${esc(e.message)}</p>`; });
+}
+document.querySelectorAll('#admTabs button').forEach(b => b.onclick = () => setTab(b.dataset.a));
+const must = ({ data, error, count }) => { if (error) throw error; return count ?? data; };
+
+async function loadUsers() { users = must(await sb.from('profiles').select('id,full_name,email,role,blocked,created_at').order('created_at', { ascending: false }).limit(2000)); }
+async function loadAtt() { atts = must(await sb.from('attempts').select('id,user_id,kind,title,score,max_score,passed,duration_sec,ai_feedback,detail,created_at,profiles(full_name,email)').order('created_at', { ascending: false }).limit(1000)); }
+
+/* ---------- ringkasan ---------- */
+async function paintSum() {
+  await Promise.all([loadUsers(), loadAtt()]);
+  const wk = Date.now() - 7 * 864e5, last7 = atts.filter(a => new Date(a.created_at) > wk).length;
+  const full = atts.filter(a => a.kind === 'SKD-ALL'), passRate = full.length ? Math.round(full.filter(a => a.passed).length / full.length * 100) + '%' : '–';
+  const by = {}; atts.forEach(a => { const x = (by[a.kind] ||= { n: 0, s: 0, m: 0 }); x.n++; if (a.max_score) { x.s += a.score / a.max_score; x.m++; } });
+  const active = new Set(atts.filter(a => new Date(a.created_at) > wk).map(a => a.user_id)).size;
+  $('admBody').innerHTML = `<div class="stats">
+    <div class="stat"><b>${users.length}</b><span>pengguna terdaftar</span></div>
+    <div class="stat"><b>${active}</b><span>pengguna aktif 7 hari</span></div>
+    <div class="stat"><b>${last7}</b><span>tes dikerjakan 7 hari</span></div>
+    <div class="stat"><b>${passRate}</b><span>lolos simulasi SKD lengkap</span></div></div>
+    <h3 style="margin:24px 0 10px;font-size:20px">Per jenis tes</h3>
+    <div class="tbl"><table class="stack"><thead><tr><th>Tes</th><th class="n">Dikerjakan</th><th class="n">Rata-rata nilai</th></tr></thead><tbody>${Object.entries(by).sort((a, b) => b[1].n - a[1].n).map(([k, x]) => `<tr><td>${esc(KIND[k] || k)}</td><td class="n">${x.n}</td><td class="n">${x.m ? Math.round(x.s / x.m * 100) + '%' : '–'}</td></tr>`).join('') || '<tr><td colspan="3" class="mute">Belum ada data.</td></tr>'}</tbody></table></div>
+    <p class="small mute" style="margin-top:10px">Data dihitung dari 1.000 tes terakhir.</p>`;
+}
+
+/* ---------- pengguna ---------- */
+async function paintUsers() {
+  await Promise.all([loadUsers(), loadAtt()]);
+  const cnt = {}; atts.forEach(a => cnt[a.user_id] = (cnt[a.user_id] || 0) + 1);
+  $('admBody').innerHTML = `<div class="toolbar"><input class="i" id="uSearch" placeholder="Cari nama atau email" type="search"></div><div class="tbl"><table class="stack"><thead><tr><th>Nama</th><th>Email</th><th>Peran</th><th>Terdaftar</th><th class="n">Tes</th><th>Aksi</th></tr></thead><tbody id="uBody"></tbody></table></div>`;
+  const paint = () => {
+    const q = $('uSearch').value.toLowerCase();
+    $('uBody').innerHTML = users.filter(u => !q || (u.full_name || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q)).map(u => `<tr>
+      <td><b>${esc(u.full_name || '–')}</b>${u.blocked ? ' <span class="tag" style="color:var(--bad)">diblokir</span>' : ''}</td><td>${esc(u.email)}</td>
+      <td>${u.role === 'admin' ? '<span class="tag">Admin</span>' : 'Peserta'}</td><td>${esc(fmtDate(u.created_at))}</td><td class="n">${cnt[u.id] || 0}</td>
+      <td><div class="row">${u.id === S.user.id ? '<span class="mute small">Akun Anda</span>' : `<button class="btn sm" data-role="${u.id}">${u.role === 'admin' ? 'Jadikan peserta' : 'Jadikan admin'}</button><button class="btn sm" data-block="${u.id}">${u.blocked ? 'Aktifkan' : 'Blokir'}</button>`}</div></td></tr>`).join('') || '<tr><td colspan="6" class="mute">Tidak ada pengguna.</td></tr>';
+  };
+  $('uSearch').oninput = paint; paint();
+  $('uBody').onclick = e => {
+    const r = e.target.closest('[data-role]'), b = e.target.closest('[data-block]');
+    if (r) { const u = users.find(x => x.id === r.dataset.role), to = u.role === 'admin' ? 'user' : 'admin'; ask(to === 'admin' ? 'Jadikan admin?' : 'Cabut akses admin?', `${u.full_name || u.email} ${to === 'admin' ? 'akan bisa melihat semua data pengguna dan mengubah bank soal.' : 'akan kembali menjadi peserta biasa.'}`, async () => { try { must(await sb.rpc('admin_set_role', { uid: u.id, new_role: to })); toast('Peran diperbarui.'); paintUsers(); } catch (x) { toast(x.message); } }); }
+    if (b) { const u = users.find(x => x.id === b.dataset.block), to = !u.blocked; ask(to ? 'Blokir pengguna?' : 'Aktifkan pengguna?', to ? `${u.full_name || u.email} tidak akan bisa masuk ke aplikasi.` : `${u.full_name || u.email} akan bisa masuk kembali.`, async () => { try { must(await sb.rpc('admin_set_blocked', { uid: u.id, is_blocked: to })); toast(to ? 'Pengguna diblokir.' : 'Pengguna diaktifkan.'); paintUsers(); } catch (x) { toast(x.message); } }); }
+  };
+}
+
+/* ---------- hasil tes ---------- */
+async function paintAtt() {
+  await loadAtt();
+  const kinds = [...new Set(atts.map(a => a.kind))];
+  $('admBody').innerHTML = `<div class="toolbar"><input class="i" id="aSearch" type="search" placeholder="Cari nama atau email"><select class="i" id="aKind" style="flex:0 1 220px"><option value="">Semua tes</option>${kinds.map(k => `<option value="${esc(k)}">${esc(KIND[k] || k)}</option>`).join('')}</select></div>
+    <div class="tbl"><table class="stack"><thead><tr><th>Waktu</th><th>Peserta</th><th>Tes</th><th class="n">Nilai</th><th>Hasil</th><th></th></tr></thead><tbody id="aBody"></tbody></table></div>`;
+  const paint = () => {
+    const q = $('aSearch').value.toLowerCase(), k = $('aKind').value;
+    $('aBody').innerHTML = atts.filter(a => (!k || a.kind === k) && (!q || (a.profiles?.full_name || '').toLowerCase().includes(q) || (a.profiles?.email || '').toLowerCase().includes(q))).slice(0, 300).map(a => `<tr>
+      <td>${esc(fmtDate(a.created_at))}</td><td>${esc(a.profiles?.full_name || '–')}<br><span class="small mute">${esc(a.profiles?.email || '')}</span></td><td>${esc(KIND[a.kind] || a.kind)}</td>
+      <td class="n">${a.max_score ? esc(a.score) + ' / ' + esc(a.max_score) : a.score != null ? esc(a.score) : '–'}</td><td>${a.passed === true ? '<b style="color:var(--ok)">Lolos</b>' : a.passed === false ? '<b style="color:var(--bad)">Belum</b>' : '–'}</td>
+      <td><div class="row"><button class="btn sm" data-see="${a.id}">Detail</button><button class="btn sm" data-del="${a.id}">Hapus</button></div></td></tr>`).join('') || '<tr><td colspan="6" class="mute">Tidak ada data.</td></tr>';
+  };
+  $('aSearch').oninput = paint; $('aKind').onchange = paint; paint();
+  $('aBody').onclick = e => {
+    const s = e.target.closest('[data-see]'), d = e.target.closest('[data-del]');
+    if (s) { const a = atts.find(x => x.id === s.dataset.see); const det = { ...(a.detail || {}) }; delete det.jawaban;
+      $('aiDlgT').textContent = `${KIND[a.kind] || a.kind} · ${a.profiles?.full_name || ''}`;
+      $('aiDlgB').innerHTML = `<p class="small mute">${esc(fmtDate(a.created_at))}${a.duration_sec ? ' · ' + Math.round(a.duration_sec / 60) + ' menit' : ''}</p><pre style="white-space:pre-wrap;font-size:13px;background:var(--soft);padding:12px;border-radius:10px;max-height:240px;overflow:auto">${esc(JSON.stringify(det, null, 2))}</pre><h4 style="margin-top:12px">Analisis AI</h4>${a.ai_feedback ? md(a.ai_feedback) : '<p class="mute">Belum ada.</p>'}`;
+      $('aiDlg').classList.remove('hide'); }
+    if (d) ask('Hapus hasil tes ini?', 'Data yang dihapus tidak bisa dikembalikan.', async () => { try { must(await sb.from('attempts').delete().eq('id', d.dataset.del)); atts = atts.filter(x => x.id !== d.dataset.del); paint(); toast('Hasil tes dihapus.'); } catch (x) { toast(x.message); } }, 'Hapus');
+  };
+}
+
+/* ---------- bank soal ---------- */
+const SECS = { SKD: ['TWK', 'TIU', 'TKP'], KOG: ['Verbal', 'Numerik', 'Logika', 'Spasial'] };
+async function paintQ() {
+  await APP.loadBanks();
+  const bank = qFilter.bank, list = S.banks[bank];
+  $('admBody').innerHTML = `<div class="toolbar">
+    <select class="i" id="qBank" style="flex:0 1 200px"><option value="SKD">Bank SKD</option><option value="KOG">Bank psikotes kognitif</option></select>
+    <select class="i" id="qSec" style="flex:0 1 160px"><option value="">Semua bagian</option>${SECS[bank].map(k => `<option>${k}</option>`).join('')}</select>
+    <input class="i" id="qSearch" type="search" placeholder="Cari teks soal"><button class="btn pri" id="qAdd">Tambah soal</button></div>
+    <p class="small mute" id="qInfo"></p><div class="tbl"><table class="stack"><thead><tr><th>ID</th><th>Bagian</th><th>Soal</th><th>Status</th><th></th></tr></thead><tbody id="qBody"></tbody></table></div>`;
+  $('qBank').value = bank; $('qSec').value = qFilter.k; $('qSearch').value = qFilter.s;
+  const paint = () => {
+    qFilter.k = $('qSec').value; qFilter.s = $('qSearch').value;
+    const s = qFilter.s.toLowerCase(), f = list.filter(q => (!qFilter.k || q.k === qFilter.k) && (!s || (q.q || '').toLowerCase().includes(s)));
+    const cnt = SECS[bank].map(k => `${k} ${list.filter(q => q.k === k && q.active !== false).length}`).join(' · ');
+    $('qInfo').textContent = `Soal aktif: ${cnt}. Soal bawaan yang diedit disimpan sebagai salinan di database.`;
+    $('qBody').innerHTML = f.map(q => `<tr><td class="small">${esc(q.id)}</td><td>${esc(q.k)}<br><span class="small mute">${esc(q.t || '')}</span></td><td>${esc((q.q || '').slice(0, 140))}${(q.q || '').length > 140 ? '…' : ''}${q.fo ? ' <span class="tag">gambar</span>' : ''}${q.src === 'db' ? ' <span class="tag">diedit</span>' : ''}</td>
+      <td>${q.active === false ? '<span class="mute">Nonaktif</span>' : 'Aktif'}</td><td><button class="btn sm" data-ed="${esc(q.id)}">${q.fo ? 'Atur' : 'Edit'}</button></td></tr>`).join('') || '<tr><td colspan="5" class="mute">Tidak ada soal.</td></tr>';
+  };
+  $('qBank').onchange = () => { qFilter = { bank: $('qBank').value, k: '', s: '' }; paintQ(); };
+  $('qSec').onchange = paint; $('qSearch').oninput = paint; paint();
+  $('qAdd').onclick = () => edit(null, bank);
+  $('qBody').onclick = e => { const b = e.target.closest('[data-ed]'); if (b) edit(list.find(q => q.id === b.dataset.ed), bank); };
+}
+function edit(q, bank) {
+  const isNew = !q, fo = q && q.fo, tkp = (k) => k === 'TKP';
+  q = q || { id: (bank === 'SKD' ? 'skd' : 'kog') + '-' + Date.now().toString(36), k: SECS[bank][0], t: '', q: '', o: ['', '', '', '', ''], a: 0, s: [5, 4, 3, 2, 1], e: '', active: true };
+  const body = $('qDlgB');
+  $('qDlgT').textContent = isNew ? 'Tambah soal' : 'Edit soal ' + q.id;
+  if (fo) {
+    body.innerHTML = `<p class="mute">Soal bergambar hanya bisa diaktifkan atau dinonaktifkan dari sini.</p><label class="opts"><input type="checkbox" id="qeAct" ${q.active !== false ? 'checked' : ''}> Soal aktif</label>`;
+  } else {
+    body.innerHTML = `<div class="qedit">
+      <div class="two"><label class="f">Bagian<select class="i" id="qeK">${SECS[bank].map(k => `<option ${k === q.k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
+      <label class="f">Materi<input class="i" id="qeT" value="${esc(q.t || '')}" placeholder="mis. Pancasila"></label>
+      <label class="f" style="align-self:end"><span class="row"><input type="checkbox" id="qeAct" ${q.active !== false ? 'checked' : ''} style="width:20px;height:20px"> Aktif</span></label></div>
+      <label class="f">Pertanyaan<textarea class="i" id="qeQ" rows="4">${esc(q.q)}</textarea></label>
+      <div><b class="small" id="qeHint"></b>${[0, 1, 2, 3, 4].map(j => `<div class="oprow" style="margin-top:8px"><b>${'ABCDE'[j]}</b><input class="i" data-o="${j}" value="${esc(q.o[j] || '')}"><span class="qeKey"></span></div>`).join('')}</div>
+      <label class="f">Pembahasan<textarea class="i" id="qeE" rows="3">${esc(q.e || '')}</textarea></label></div>`;
+    const keys = () => {
+      const k = $('qeK').value;
+      $('qeHint').textContent = tkp(k) ? 'Pilihan dan skor (1–5, masing-masing dipakai sekali)' : 'Pilihan jawaban (pilih kunci)';
+      body.querySelectorAll('.qeKey').forEach((el, j) => {
+        el.innerHTML = tkp(k) ? `<select class="i" data-s="${j}">${[1, 2, 3, 4, 5].map(v => `<option ${q.s && q.s[j] === v ? 'selected' : ''}>${v}</option>`).join('')}</select>` : `<label class="row small"><input type="radio" name="qeA" value="${j}" ${q.a === j ? 'checked' : ''} style="width:20px;height:20px"> Kunci</label>`;
+      });
+    };
+    $('qeK').onchange = keys; keys();
+  }
+  $('qDel').classList.toggle('hide', !(q.src === 'db' && !fo));
+  $('qDel').textContent = window.SKD_BANK.concat(window.KOG_BANK).some(b => b.id === q.id) ? 'Kembalikan ke versi bawaan' : 'Hapus soal';
+  $('qDel').onclick = () => ask($('qDel').textContent + '?', 'Perubahan ini langsung berlaku untuk semua peserta.', async () => { try { must(await sb.from('questions').delete().eq('id', q.id)); $('qDlg').classList.add('hide'); toast('Selesai.'); paintQ(); } catch (x) { toast(x.message); } });
+  $('qSave').onclick = () => withBtn($('qSave'), async () => {
+    let row;
+    if (fo) row = { id: q.id, bank, k: q.k, t: q.t, q: q.q.replace(/<[^>]+>/g, ''), o: ['(gambar)', '(gambar)', '(gambar)', '(gambar)', '(gambar)'], a: q.a, s: null, e: '', active: $('qeAct').checked };
+    else {
+      const k = $('qeK').value, o = [...body.querySelectorAll('[data-o]')].map(i => i.value.trim());
+      if (!$('qeQ').value.trim() || o.some(x => !x)) return toast('Pertanyaan dan kelima pilihan wajib diisi.');
+      let a = null, s = null;
+      if (tkp(k)) { s = [...body.querySelectorAll('[data-s]')].map(x => +x.value); if ([...s].sort().join() !== '1,2,3,4,5') return toast('Skor TKP harus 1 sampai 5, masing-masing dipakai sekali.'); }
+      else { const r = body.querySelector('input[name=qeA]:checked'); if (!r) return toast('Pilih kunci jawaban.'); a = +r.value; }
+      row = { id: q.id, bank, k, t: $('qeT').value.trim(), q: $('qeQ').value.trim(), o, a, s, e: $('qeE').value.trim(), active: $('qeAct').checked };
+    }
+    try { must(await sb.from('questions').upsert({ ...row, updated_by: S.user.id, updated_at: new Date().toISOString() })); $('qDlg').classList.add('hide'); toast('Soal disimpan.'); paintQ(); }
+    catch (x) { toast(x.message); }
+  });
+  $('qDlg').classList.remove('hide');
+}
+$('qCancel').onclick = () => $('qDlg').classList.add('hide');
+
+return { open };
+})();

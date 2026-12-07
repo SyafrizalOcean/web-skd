@@ -1,0 +1,200 @@
+/* Mesin ujian pilihan ganda (SKD & psikotes kognitif) + halaman hasil + analisis AI */
+window.EXAM = (() => {
+const { $, esc, shuffle, fmtTime, toast, md, ask, API, S, show, setHash } = APP;
+const FULL = { TWK: { pg: 65, max: 150, n: 30 }, TIU: { pg: 80, max: 175, n: 35 }, TKP: { pg: 166, max: 225, n: 45 } };
+const NAME = { TWK: 'Tes Wawasan Kebangsaan', TIU: 'Tes Intelegensia Umum', TKP: 'Tes Karakteristik Pribadi', Verbal: 'Kemampuan verbal', Numerik: 'Kemampuan numerik', Logika: 'Penalaran logis', Spasial: 'Kemampuan spasial' };
+const L = 'ABCDE';
+let X = null, tick = null;
+
+const txt = (q, v) => q.src === 'db' ? esc(v) : v; // teks dari database selalu di-escape
+
+function build(bank, sections, shuf) {
+  let qs = [];
+  for (const k of sections) { const g = bank.filter(q => q.k === k && q.active !== false); qs = qs.concat(shuf ? shuffle(g) : g); }
+  // acak urutan pilihan jawaban (seperti CAT); map[i] = indeks pilihan asli
+  return qs.map(q => ({ q, map: shuf ? shuffle([0, 1, 2, 3, 4].slice(0, q.o.length)) : q.o.map((_, i) => i) }));
+}
+function run(cfg) {
+  if (!cfg.items.length) { toast('Belum ada soal aktif untuk tes ini.'); return; }
+  X = { ...cfg, ans: cfg.items.map(() => null), flag: cfg.items.map(() => false), i: 0, left: cfg.timeSec, t0: Date.now() };
+  clearInterval(tick);
+  $('timer').classList.toggle('hide', cfg.learn);
+  if (!cfg.learn) tick = setInterval(() => { X.left--; paintTimer(); if (X.left <= 0) { clearInterval(tick); finish(true); } }, 1000);
+  S.busy = { stop() { clearInterval(tick); X = null; } };
+  paintTimer(); render(); setHash('tes'); show('vExam');
+}
+function paintTimer() { const t = $('timer'); t.textContent = fmtTime(X.left); t.classList.toggle('low', X.left <= 300); }
+function isRight(it, a) { return it.q.k === 'TKP' ? it.q.s[a] === 5 : a === it.q.a; }
+function optHTML(it, j, chosen, reveal, asDiv) {
+  const q = it.q, oi = it.map[j];
+  let c = 'ch';
+  if (chosen === oi) c += ' on';
+  if (reveal) { if (q.k === 'TKP' ? q.s[oi] === 5 : oi === q.a) c += ' right'; else if (chosen === oi) c += ' wrong'; }
+  const pt = reveal && q.k === 'TKP' ? `<span class="pt">${q.s[oi]} poin</span>` : '';
+  const tag = asDiv ? 'div' : 'button';
+  return `<${tag} class="${c}" data-j="${oi}"${asDiv ? '' : ' type="button"'}><span class="b">${L[j]}</span>${q.fo ? q.o[oi] : `<span>${txt(q, q.o[oi])}</span>`}${pt}</${tag}>`;
+}
+function render() {
+  const it = X.items[X.i], q = it.q, a = X.ans[X.i], reveal = X.learn && a !== null;
+  $('subName').textContent = NAME[q.k] || q.k;
+  $('progress').textContent = `Soal ${X.i + 1} dari ${X.items.length} · ${X.ans.filter(x => x !== null).length} terjawab`;
+  $('qcard').innerHTML = `<div class="qno">${esc(q.k)} · Nomor ${X.i + 1}${q.t ? ' · ' + esc(q.t) : ''}</div><p class="qtext">${txt(q, q.q)}</p>` +
+    (q.fig ? `<div class="qfig">${q.fig}</div>` : '') +
+    it.map.map((_, j) => optHTML(it, j, a, reveal)).join('') +
+    (reveal ? `<div class="exp"><b>${q.k === 'TKP' ? 'Skor Anda: ' + q.s[a] + ' poin. ' : a === q.a ? 'Benar. ' : 'Kurang tepat. Jawaban: ' + L[it.map.indexOf(q.a)] + '. '}</b>${txt(q, q.e)}</div>` : '');
+  $('prev').disabled = X.i === 0;
+  $('next').textContent = X.i === X.items.length - 1 ? 'Selesai' : 'Berikutnya';
+  $('flag').textContent = X.flag[X.i] ? 'Batal ragu' : 'Ragu-ragu';
+  let last = '';
+  $('grid').innerHTML = X.items.map((t, k) => { let h = ''; if (X.sections.length > 1 && t.q.k !== last) { last = t.q.k; h = `<div class="gsec">${esc(t.q.k)}</div>`; } return h + `<button type="button" class="nb${X.flag[k] ? ' r' : X.ans[k] !== null ? ' f' : ''}${k === X.i ? ' cur' : ''}" data-k="${k}" aria-label="Soal ${k + 1}">${k + 1}</button>`; }).join('');
+  const cur = $('grid').querySelector('.cur'); if (cur && cur.scrollIntoViewIfNeeded) cur.scrollIntoViewIfNeeded(false);
+}
+$('qcard').addEventListener('click', e => { const b = e.target.closest('button.ch'); if (!b || !X) return; if (X.learn && X.ans[X.i] !== null) return; X.ans[X.i] = +b.dataset.j; render(); });
+$('grid').addEventListener('click', e => { const b = e.target.closest('.nb'); if (!b) return; X.i = +b.dataset.k; render(); scrollTo({ top: 0 }); });
+$('prev').onclick = () => { if (X.i > 0) { X.i--; render(); scrollTo({ top: 0 }); } };
+$('next').onclick = () => { if (X.i < X.items.length - 1) { X.i++; render(); scrollTo({ top: 0 }); } else askFinish(); };
+$('flag').onclick = () => { X.flag[X.i] = !X.flag[X.i]; render(); };
+$('finish').onclick = () => askFinish();
+$('quit').onclick = () => ask('Keluar dari tes?', 'Jawaban Anda tidak akan dinilai dan tidak disimpan.', () => { S.busy.stop(); S.busy = null; APP.go('beranda'); });
+document.addEventListener('keydown', e => {
+  if (!X || S.view !== 'vExam' || !$('dlg').classList.contains('hide') || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  const j = 'ABCDE12345'.indexOf(e.key.toUpperCase());
+  if (j > -1 && !e.ctrlKey && !e.metaKey && !e.altKey) { const c = $('qcard').querySelectorAll('button.ch')[j % 5]; if (c) c.click(); }
+  else if (e.key === 'ArrowRight') $('next').click(); else if (e.key === 'ArrowLeft') $('prev').click();
+});
+function askFinish() {
+  const e = X.ans.filter(x => x === null).length, r = X.flag.filter(Boolean).length;
+  ask('Selesaikan tes?', (e ? `Masih ada ${e} soal kosong. ` : 'Semua soal sudah dijawab. ') + (r ? `${r} soal ditandai ragu-ragu.` : ''), () => finish(false), 'Selesai', 'Kembali');
+}
+
+/* ---------- penilaian ---------- */
+function scoreSKD() {
+  const out = {}, tags = {};
+  for (const k of ['TWK', 'TIU', 'TKP']) {
+    const idx = X.items.map((t, i) => t.q.k === k ? i : -1).filter(i => i > -1); if (!idx.length) continue;
+    let v = 0, ok = 0, empty = 0;
+    for (const i of idx) {
+      const q = X.items[i].q, a = X.ans[i], tg = (tags[k + ' · ' + (q.t || '-')] ||= { n: 0, ok: 0 }); tg.n++;
+      if (a === null) { empty++; continue; }
+      if (k === 'TKP') { v += q.s[a]; if (q.s[a] === 5) { ok++; tg.ok++; } } else if (a === q.a) { v += 5; ok++; tg.ok++; }
+    }
+    const max = idx.length * 5, pg = idx.length === FULL[k].n ? FULL[k].pg : Math.ceil(FULL[k].pg * max / FULL[k].max);
+    out[k] = { v, max, pg, ok, n: idx.length, empty, pass: v >= pg };
+  }
+  return { out, tags };
+}
+function finish(timeout) {
+  clearInterval(tick); S.busy = null;
+  const dur = Math.round((Date.now() - X.t0) / 1000);
+  if (X.mode === 'SKD') return finishSKD(timeout, dur);
+  return finishKOG(timeout, dur);
+}
+function finishSKD(timeout, dur) {
+  const { out, tags } = scoreSKD(), ks = Object.keys(out);
+  const tot = ks.reduce((s, k) => s + out[k].v, 0), max = ks.reduce((s, k) => s + out[k].max, 0), pass = ks.every(k => out[k].pass);
+  const full = ks.length === 3 && ks.every(k => out[k].n === FULL[k].n);
+  const rows = ks.map(k => { const x = out[k]; return { name: k, sub: k === 'TKP' ? `${x.ok} jawaban terbaik` : `${x.ok} dari ${x.n} benar`, v: x.v, max: x.max, pg: x.pg, pass: x.pass, note: `ambang ${x.pg} · ${x.pass ? 'lolos' : 'belum'}` }; });
+  const summary = { tes: X.title, mode_belajar: X.learn, waktu_habis: timeout, durasi_menit: Math.round(dur / 60), batas_waktu_menit: Math.round(X.timeSec / 60), total: tot, total_maks: max, lolos_semua: pass,
+    subtes: Object.fromEntries(ks.map(k => [k, { nilai: out[k].v, maks: out[k].max, ambang_batas: out[k].pg, benar_atau_terbaik: out[k].ok, kosong: out[k].empty, jumlah_soal: out[k].n }])),
+    per_materi: Object.fromEntries(Object.entries(tags).map(([t, x]) => [t, `${x.ok}/${x.n}`])) };
+  RESULT.open({
+    kind: X.kind, title: pass ? (ks.length > 1 ? 'Lolos semua ambang batas' : 'Lolos ambang batas') : 'Belum lolos ambang batas',
+    sub: (timeout ? 'Waktu habis. ' : '') + (pass ? 'Pertahankan dan ulangi dengan urutan soal berbeda.' : 'Pelajari pembahasan, terutama soal yang salah, lalu coba lagi.'),
+    total: tot, totalSub: `dari ${max} poin`, rows,
+    note: full ? 'Garis kuning adalah ambang batas resmi formasi umum: TWK 65, TIU 80, TKP 166.' : 'Garis kuning adalah ambang batas yang disesuaikan proporsional ke jumlah soal (dari TWK 65/150, TIU 80/175, TKP 166/225).',
+    review: { items: X.items, ans: X.ans, flag: X.flag },
+    again: () => startSKD(X0.sec, X0.learn, X0.shuf),
+    attempt: { kind: X.kind, title: X.title, score: tot, max_score: max, passed: pass, duration_sec: dur, detail: { subtes: summary.subtes, per_materi: summary.per_materi, jawaban: X.items.map((t, i) => [t.q.id, X.ans[i]]) } },
+    ai: { kind: 'SKD', summary }
+  });
+}
+function finishKOG(timeout, dur) {
+  const asp = {};
+  X.items.forEach((t, i) => { const k = t.q.k, a = (asp[k] ||= { n: 0, ok: 0 }); a.n++; if (X.ans[i] === t.q.a) a.ok++; });
+  const ok = Object.values(asp).reduce((s, a) => s + a.ok, 0), n = X.items.length, pct = Math.round(ok / n * 100);
+  const cat = (p) => p >= 80 ? 'Sangat baik' : p >= 60 ? 'Baik' : p >= 40 ? 'Cukup' : 'Perlu latihan';
+  const rows = Object.entries(asp).map(([k, a]) => { const p = Math.round(a.ok / a.n * 100); return { name: k, sub: `${a.ok} dari ${a.n} benar`, v: p, max: 100, pass: p >= 60, note: cat(p), unit: '%' }; });
+  const summary = { tes: 'Psikotes kemampuan kognitif', waktu_habis: timeout, durasi_menit: Math.round(dur / 60), batas_waktu_menit: 25, benar: ok, jumlah_soal: n, persen: pct, per_aspek: Object.fromEntries(Object.entries(asp).map(([k, a]) => [k, `${a.ok}/${a.n}`])) };
+  RESULT.open({
+    kind: 'KOG', title: 'Kemampuan kognitif: ' + cat(pct).toLowerCase(), sub: (timeout ? 'Waktu habis. ' : '') + 'Persentase jawaban benar per aspek. Kategori adalah patokan latihan, bukan norma tes resmi.',
+    total: pct + '%', totalSub: `${ok} dari ${n} benar`, rows, note: 'Garis kuning menandai 60%, batas kategori "baik".',
+    review: { items: X.items, ans: X.ans, flag: X.flag },
+    again: () => startKOG(X0.learn, X0.shuf),
+    attempt: { kind: 'KOG', title: 'Psikotes kognitif', score: ok, max_score: n, passed: null, duration_sec: dur, detail: { per_aspek: summary.per_aspek, jawaban: X.items.map((t, i) => [t.q.id, X.ans[i]]) } },
+    ai: { kind: 'KOG', summary }
+  });
+}
+
+/* ---------- mulai ---------- */
+let X0 = {};
+function startSKD(sec, learn, shuf) {
+  X0 = { sec, learn, shuf };
+  const sections = sec === 'ALL' ? ['TWK', 'TIU', 'TKP'] : [sec];
+  const items = build(APP.S.banks.SKD, sections, shuf);
+  run({ mode: 'SKD', kind: 'SKD-' + sec, title: sec === 'ALL' ? 'Simulasi SKD lengkap' : NAME[sec], sections, items, learn, timeSec: Math.round(items.length * 100 * 60 / 110) });
+}
+function startKOG(learn, shuf) {
+  X0 = { learn, shuf };
+  const sections = ['Verbal', 'Numerik', 'Logika', 'Spasial'];
+  run({ mode: 'KOG', kind: 'KOG', title: 'Psikotes kemampuan kognitif', sections, items: build(APP.S.banks.KOG, sections, shuf), learn, timeSec: 25 * 60 });
+}
+
+/* ---------- halaman hasil (dipakai semua tes) ---------- */
+const RESULT = (() => {
+  let R = null, filter = 'all';
+  function open(r) {
+    R = r; filter = 'all';
+    $('rTitle').textContent = r.title; $('rSub').textContent = r.sub;
+    $('rTotal').innerHTML = `${esc(r.total)}<small>${esc(r.totalSub || '')}</small>`;
+    $('rRows').innerHTML = (r.rows || []).map(x => `<div class="srow"><div class="nm">${esc(x.name)}<small>${esc(x.sub)}</small></div>
+      <div class="track">${'pg' in x || x.unit === '%' ? '' : ''}<div class="fill${x.pass ? ' pass' : ''}" style="width:0" data-w="${Math.max(0, Math.min(100, x.v / x.max * 100))}"></div>${x.pg != null ? `<div class="pg" style="left:${x.pg / x.max * 100}%"></div>` : x.unit === '%' ? '<div class="pg" style="left:60%"></div>' : ''}</div>
+      <div class="v">${esc(x.v)}${x.unit === '%' ? '%' : ' / ' + esc(x.max)}<small>${esc(x.note || '')}</small></div></div>`).join('') + (r.note ? `<p class="small mute">${esc(r.note)}</p>` : '');
+    $('rRows').classList.toggle('hide', !(r.rows || []).length);
+    $('rExtra').innerHTML = ''; if (r.extra) r.extra($('rExtra'));
+    requestAnimationFrame(() => requestAnimationFrame(() => { for (const f of $('rRows').querySelectorAll('.fill')) f.style.width = f.dataset.w + '%'; }));
+    $('rRevWrap').classList.toggle('hide', !r.review);
+    if (r.review) paintReview();
+    $('aiOut').innerHTML = ''; $('aiBtn').classList.add('hide');
+    setHash('hasil'); show('vResult');
+    save().then(() => runAI());
+  }
+  async function save() {
+    try { R.id = await API.saveAttempt(R.attempt); }
+    catch (e) { console.warn(e); toast('Hasil tidak tersimpan ke server: ' + e.message); }
+  }
+  async function runAI() {
+    const out = $('aiOut'), btn = $('aiBtn');
+    btn.classList.add('hide');
+    out.innerHTML = '<p class="mute"><span class="spin"></span> AI sedang menganalisis hasil Anda…</p>';
+    try {
+      const text = await API.ai(R.ai.kind, R.ai.summary, R.ai.images);
+      out.innerHTML = md(text);
+      API.setAI(R.id, text);
+    } catch (e) {
+      out.innerHTML = `<p class="msg">${esc(e.message)}</p>`;
+      if (API.online) { btn.classList.remove('hide'); btn.textContent = 'Coba analisis lagi'; }
+    }
+  }
+  $('aiBtn').onclick = () => runAI();
+  function paintReview() {
+    const { items, ans, flag } = R.review;
+    const wrong = i => ans[i] === null || !isRight(items[i], ans[i]);
+    const nW = items.filter((_, i) => wrong(i)).length, nR = flag.filter(Boolean).length;
+    $('flt').innerHTML = [['all', 'Semua (' + items.length + ')'], ['wrong', 'Salah / kurang (' + nW + ')'], ['flag', 'Ragu-ragu (' + nR + ')']].map(([v, t]) => `<button type="button" class="btn sm${filter === v ? ' on' : ''}" data-f="${v}">${t}</button>`).join('');
+    const html = items.map((it, i) => {
+      if (filter === 'wrong' && !wrong(i)) return ''; if (filter === 'flag' && !flag[i]) return '';
+      const q = it.q, a = ans[i];
+      return `<article class="card"><div class="qno">${esc(q.k)} · Nomor ${i + 1}${q.t ? ' · ' + esc(q.t) : ''}${a === null ? ' · tidak dijawab' : ''}</div><p class="qtext">${txt(q, q.q)}</p>${q.fig ? `<div class="qfig">${q.fig}</div>` : ''}` +
+        it.map.map((_, j) => optHTML({ q, map: it.map }, j, a, true, true).replace(/<span class="pt">.*?<\/span>/, q.k === 'TKP' ? `<span class="pt">${q.s[it.map[j]]} poin</span>` : '')).join('') +
+        `<div class="exp">${txt(q, q.e)}</div></article>`;
+    }).join('');
+    $('rev').innerHTML = html || '<p class="mute">Tidak ada soal pada filter ini.</p>';
+  }
+  $('flt').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; filter = b.dataset.f; paintReview(); });
+  $('rAgain').onclick = () => R && R.again && R.again();
+  $('rHome').onclick = () => APP.go('beranda');
+  return { open };
+})();
+
+return { startSKD, startKOG, RESULT };
+})();
