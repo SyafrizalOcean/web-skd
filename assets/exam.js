@@ -16,7 +16,7 @@ function build(bank, sections, shuf) {
   return wrap(qs, shuf);
 }
 /* soal untuk satu bagian dalam paket tertentu: '1' | '2' | '3' | 'A' (acak) */
-const SEED = { 2: 2002, 3: 3003 };
+const SEED = p => p * 1001; // seed generator TIU per paket (2 → 2002, 3 → 3003, …)
 function paketQs(paket, k) {
   const pool = APP.S.banks.SKD.filter(q => q.k === k && q.active !== false);
   if (paket === 'A') {
@@ -24,7 +24,7 @@ function paketQs(paket, k) {
     return shuffle(pool).slice(0, FULL[k].n);
   }
   const p = +paket; let qs = pool.filter(q => q.p === p);
-  if (k === 'TIU' && p > 1) qs = qs.concat(GEN.paketTIU(SEED[p]));
+  if (k === 'TIU' && p > 1 && qs.length) qs = qs.concat(GEN.paketTIU(SEED(p)));
   return qs;
 }
 const PNAME = (p) => p === 'A' ? 'Paket Acak' : 'Paket ' + p;
@@ -34,9 +34,48 @@ function run(cfg) {
   clearInterval(tick);
   $('timer').classList.toggle('hide', cfg.learn);
   if (!cfg.learn) tick = setInterval(() => { X.left--; paintTimer(); if (X.left <= 0) { clearInterval(tick); finish(true); } }, 1000);
-  S.busy = { stop() { clearInterval(tick); X = null; } };
+  S.busy = { stop() { clearInterval(tick); PROC.off(); X = null; } };
+  $('viol').classList.toggle('hide', !cfg.proctor); $('quit').classList.toggle('hide', !!cfg.proctor);
   paintTimer(); render(); setHash('tes'); show('vExam');
+  if (cfg.proctor) PROC.on();
 }
+
+/* ---------- pengawasan Mode Try Out ----------
+   Browser tidak bisa melarang pindah tab. Yang dilakukan: wajib layar penuh, setiap pindah tab,
+   jendela kehilangan fokus, atau keluar layar penuh dicatat sebagai pelanggaran; pada pelanggaran
+   ke-MAXV tes dikumpulkan otomatis. Salin, tempel, klik kanan, dan pilih teks dinonaktifkan. */
+const PROC = (() => {
+  const MAXV = 3;
+  let active = false, lastAt = 0;
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const canFs = () => !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+  const enterFs = () => { const d = document.documentElement; try { const r = (d.requestFullscreen || d.webkitRequestFullscreen).call(d); r && r.catch && r.catch(() => { }); } catch (e) { } };
+  const exitFs = () => { try { if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { } };
+  function paint() { const n = X.viol.length; const v = $('viol'); v.textContent = `Pelanggaran ${n}/${MAXV}`; v.classList.toggle('bad', n > 0); }
+  function violate(why) {
+    if (!active || !X) return;
+    const now = Date.now(); if (now - lastAt < 1500) return; // satu kejadian bisa memicu blur + visibilitychange
+    lastAt = now;
+    X.viol.push({ why, t: Math.round((now - X.t0) / 1000) }); paint();
+    if (X.viol.length >= MAXV) { $('pDlg').classList.add('hide'); $('dlg').classList.add('hide'); finish(false, 'pelanggaran'); return; }
+    $('pDlgT').textContent = `Pelanggaran ${X.viol.length} dari ${MAXV}`;
+    $('pDlgP').textContent = `${why}. Selama Try Out, tetap di halaman ini dalam layar penuh. Pada pelanggaran ke-${MAXV}, tes otomatis dikumpulkan dengan jawaban yang sudah ada.`;
+    $('pDlg').classList.remove('hide');
+  }
+  const onVis = () => { if (document.hidden) violate('Anda berpindah tab atau meninggalkan aplikasi'); };
+  const onBlur = () => setTimeout(() => { if (active && !document.hasFocus() && !document.hidden) violate('Jendela tes kehilangan fokus (membuka jendela atau aplikasi lain)'); }, 300);
+  const onFs = () => { if (active && canFs() && !fsEl()) violate('Anda keluar dari layar penuh'); };
+  const block = e => { if (active) e.preventDefault(); };
+  const onKey = e => { if (!active) return; const k = e.key.toLowerCase(); if ((e.ctrlKey || e.metaKey) && 'cvxapsu'.includes(k) || e.key === 'F12' || e.key === 'PrintScreen') e.preventDefault(); };
+  const EV = [[document, 'visibilitychange', onVis], [window, 'blur', onBlur], [document, 'fullscreenchange', onFs], [document, 'webkitfullscreenchange', onFs],
+    [document, 'copy', block], [document, 'cut', block], [document, 'paste', block], [document, 'contextmenu', block], [document, 'selectstart', block], [document, 'keydown', onKey, true], [window, 'beforeunload', e => { if (active) { e.preventDefault(); e.returnValue = ''; } }]];
+  $('pDlgBtn').onclick = () => { $('pDlg').classList.add('hide'); if (canFs() && !fsEl()) enterFs(); };
+  return {
+    canFs, enterFs,
+    on() { if (active) return; active = true; lastAt = Date.now(); X.viol = []; paint(); document.body.classList.add('proctor'); EV.forEach(([t, n, f, c]) => t.addEventListener(n, f, !!c)); },
+    off() { if (!active) return; active = false; document.body.classList.remove('proctor'); EV.forEach(([t, n, f, c]) => t.removeEventListener(n, f, !!c)); exitFs(); $('pDlg').classList.add('hide'); }
+  };
+})();
 function paintTimer() { const t = $('timer'); t.textContent = fmtTime(X.left); t.classList.toggle('low', X.left <= 300); }
 function isRight(it, a) { return it.q.k === 'TKP' ? it.q.s[a] === 5 : a === it.q.a; }
 function optHTML(it, j, chosen, reveal, asDiv) {
@@ -97,8 +136,8 @@ function scoreSKD() {
   }
   return { out, tags };
 }
-function finish(timeout) {
-  clearInterval(tick); S.busy = null;
+function finish(timeout, why) {
+  clearInterval(tick); S.busy = null; PROC.off(); X.autoWhy = why;
   const dur = Math.round((Date.now() - X.t0) / 1000);
   if (X.mode === 'SKD') return finishSKD(timeout, dur);
   if (X.mode === 'TOPIK') return finishTopic(timeout, dur);
@@ -112,14 +151,16 @@ function finishSKD(timeout, dur) {
   const summary = { tes: X.title, mode_belajar: X.learn, waktu_habis: timeout, durasi_menit: Math.round(dur / 60), batas_waktu_menit: Math.round(X.timeSec / 60), total: tot, total_maks: max, lolos_semua: pass,
     subtes: Object.fromEntries(ks.map(k => [k, { nilai: out[k].v, maks: out[k].max, ambang_batas: out[k].pg, benar_atau_terbaik: out[k].ok, kosong: out[k].empty, jumlah_soal: out[k].n }])),
     per_materi: Object.fromEntries(Object.entries(tags).map(([t, x]) => [t, `${x.ok}/${x.n}`])) };
+  if (X.proctor) { summary.pelanggaran = X.viol.length; summary.dikumpulkan_otomatis_karena_pelanggaran = X.autoWhy === 'pelanggaran'; }
+  const viol = X.proctor ? (X.autoWhy === 'pelanggaran' ? `Dikumpulkan otomatis karena ${X.viol.length} pelanggaran pengawasan. ` : `Pelanggaran pengawasan: ${X.viol.length}. `) : '';
   RESULT.open({
     kind: X.kind, title: pass ? (ks.length > 1 ? 'Lolos semua ambang batas' : 'Lolos ambang batas') : 'Belum lolos ambang batas',
-    sub: (timeout ? 'Waktu habis. ' : '') + (pass ? 'Pertahankan dan ulangi dengan urutan soal berbeda.' : 'Pelajari pembahasan, terutama soal yang salah, lalu coba lagi.'),
+    sub: viol + (timeout ? 'Waktu habis. ' : '') + (pass ? 'Pertahankan dan ulangi dengan urutan soal berbeda.' : 'Pelajari pembahasan, terutama soal yang salah, lalu coba lagi.'),
     total: tot, totalSub: `dari ${max} poin`, rows,
     note: full ? 'Garis kuning adalah ambang batas resmi formasi umum' + (ks.length === 3 ? ': TWK 65, TIU 80, TKP 166.' : ` untuk ${ks[0]}: ${out[ks[0]].pg}.`) : 'Garis kuning adalah ambang batas yang disesuaikan proporsional ke jumlah soal (dari TWK 65/150, TIU 80/175, TKP 166/225).',
     review: { items: X.items, ans: X.ans, flag: X.flag },
-    again: () => startSKD(X0.sec, X0.learn, X0.shuf, X0.paket),
-    attempt: { kind: X.kind, title: X.title, score: tot, max_score: max, passed: pass, duration_sec: dur, detail: { paket: X0.paket, subtes: summary.subtes, per_materi: summary.per_materi, jawaban: X.items.map((t, i) => [t.q.id, X.ans[i]]) } },
+    again: () => X0.to ? startTO(X0.paket) : startSKD(X0.sec, X0.learn, X0.shuf, X0.paket),
+    attempt: { kind: X.kind, title: X.title, score: tot, max_score: max, passed: pass, duration_sec: dur, detail: { paket: X0.paket, ...(X.proctor ? { pelanggaran: X.viol } : {}), subtes: summary.subtes, per_materi: summary.per_materi, jawaban: X.items.map((t, i) => [t.q.id, X.ans[i]]) } },
     ai: { kind: 'SKD', summary }
   });
 }
@@ -148,6 +189,17 @@ function startSKD(sec, learn, shuf, paket = '1') {
   const qs = sections.flatMap(k => { const g = paketQs(paket, k); return shuf ? shuffle(g) : g; });
   const items = wrap(qs, shuf);
   run({ mode: 'SKD', kind: 'SKD-' + sec, title: (sec === 'ALL' ? 'Simulasi SKD lengkap' : NAME[sec]) + ' · ' + PNAME(paket), sections, items, learn, timeSec: Math.round(items.length * 100 * 60 / 110) });
+}
+/* Try Out: simulasi lengkap dengan pengawasan (premium) */
+function startTO(paket = '1') {
+  const fs = PROC.canFs();
+  ask('Mulai Try Out?', `110 soal, 100 menit, ${PNAME(paket)}. ${fs ? 'Tes berjalan dalam layar penuh. ' : ''}Pindah tab, membuka aplikasi lain${fs ? ', atau keluar dari layar penuh' : ''} dicatat sebagai pelanggaran. Pada pelanggaran ke-3, tes otomatis dikumpulkan. Salin teks dan klik kanan dinonaktifkan. Pastikan koneksi stabil dan notifikasi dimatikan.`, () => {
+    if (fs) PROC.enterFs();
+    X0 = { sec: 'ALL', learn: false, shuf: true, paket, to: true };
+    const sections = ['TWK', 'TIU', 'TKP'];
+    const items = wrap(sections.flatMap(k => shuffle(paketQs(paket, k))), true);
+    run({ mode: 'SKD', kind: 'TO', title: 'Try Out SKD · ' + PNAME(paket), sections, items, learn: false, proctor: true, timeSec: 100 * 60 });
+  }, 'Mulai Try Out');
 }
 /* latihan 10 soal per topik materi (mode belajar) */
 function startTopic(sec, tags, judul) {
@@ -246,5 +298,5 @@ const RESULT = (() => {
   return { open };
 })();
 
-return { startSKD, startKOG, startTopic, RESULT };
+return { startSKD, startTO, startKOG, startTopic, RESULT };
 })();

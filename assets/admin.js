@@ -12,12 +12,16 @@ function setTab(t) {
   tab = t;
   document.querySelectorAll('#admTabs button').forEach(b => b.classList.toggle('pri', b.dataset.a === t));
   $('admBody').innerHTML = '<p class="mute"><span class="spin"></span> Memuat…</p>';
-  ({ sum: paintSum, users: paintUsers, att: paintAtt, q: paintQ })[t]().catch(e => { $('admBody').innerHTML = `<p class="msg err">${esc(e.message)}</p>`; });
+  ({ sum: paintSum, users: paintUsers, att: paintAtt, q: paintQ, v: paintV })[t]().catch(e => { $('admBody').innerHTML = `<p class="msg err">${esc(e.message)}</p>`; });
 }
 document.querySelectorAll('#admTabs button').forEach(b => b.onclick = () => setTab(b.dataset.a));
 const must = ({ data, error, count }) => { if (error) throw error; return count ?? data; };
 
-async function loadUsers() { users = must(await sb.from('profiles').select('id,full_name,email,role,blocked,created_at').order('created_at', { ascending: false }).limit(2000)); }
+async function loadUsers() {
+  const [u, e] = await Promise.all([sb.from('profiles').select('id,full_name,email,role,blocked,created_at').order('created_at', { ascending: false }).limit(2000), sb.from('entitlements').select('user_id,source')]);
+  users = must(u); const prem = new Map((e.data || []).map(x => [x.user_id, x.source]));
+  users.forEach(x => x.prem = prem.get(x.id));
+}
 async function loadAtt() { atts = must(await sb.from('attempts').select('id,user_id,kind,title,score,max_score,passed,duration_sec,ai_feedback,detail,created_at,profiles(full_name,email)').order('created_at', { ascending: false }).limit(1000)); }
 
 /* ---------- ringkasan ---------- */
@@ -45,13 +49,14 @@ async function paintUsers() {
   const paint = () => {
     const q = $('uSearch').value.toLowerCase();
     $('uBody').innerHTML = users.filter(u => !q || (u.full_name || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q)).map(u => `<tr>
-      <td><b>${esc(u.full_name || '–')}</b>${u.blocked ? ' <span class="tag" style="color:var(--bad)">diblokir</span>' : ''}</td><td>${esc(u.email)}</td>
+      <td><b>${esc(u.full_name || '–')}</b>${u.blocked ? ' <span class="tag" style="color:var(--bad)">diblokir</span>' : ''}${u.prem ? ` <span class="tag" title="${esc(u.prem)}">Premium</span>` : ''}</td><td>${esc(u.email)}</td>
       <td>${u.role === 'admin' ? '<span class="tag">Admin</span>' : 'Peserta'}</td><td>${esc(fmtDate(u.created_at))}</td><td class="n">${cnt[u.id] || 0}</td>
-      <td><div class="row">${u.id === S.user.id ? '<span class="mute small">Akun Anda</span>' : `<button class="btn sm" data-role="${u.id}">${u.role === 'admin' ? 'Jadikan peserta' : 'Jadikan admin'}</button><button class="btn sm" data-block="${u.id}">${u.blocked ? 'Aktifkan' : 'Blokir'}</button>`}</div></td></tr>`).join('') || '<tr><td colspan="6" class="mute">Tidak ada pengguna.</td></tr>';
+      <td><div class="row">${u.id === S.user.id ? '<span class="mute small">Akun Anda</span>' : `<button class="btn sm" data-prem="${u.id}">${u.prem ? 'Cabut premium' : 'Beri premium'}</button><button class="btn sm" data-role="${u.id}">${u.role === 'admin' ? 'Jadikan peserta' : 'Jadikan admin'}</button><button class="btn sm" data-block="${u.id}">${u.blocked ? 'Aktifkan' : 'Blokir'}</button>`}</div></td></tr>`).join('') || '<tr><td colspan="6" class="mute">Tidak ada pengguna.</td></tr>';
   };
   $('uSearch').oninput = paint; paint();
   $('uBody').onclick = e => {
-    const r = e.target.closest('[data-role]'), b = e.target.closest('[data-block]');
+    const r = e.target.closest('[data-role]'), b = e.target.closest('[data-block]'), pm = e.target.closest('[data-prem]');
+    if (pm) { const u = users.find(x => x.id === pm.dataset.prem), to = !u.prem; ask(to ? 'Beri akses premium?' : 'Cabut akses premium?', `${u.full_name || u.email} ${to ? 'akan bisa membuka Paket 3–10 dan Mode Try Out tanpa kode.' : 'tidak bisa lagi membuka konten premium.'}`, async () => { try { must(await sb.rpc('admin_set_premium', { uid: u.id, on_off: to })); toast('Akses diperbarui.'); paintUsers(); } catch (x) { toast(x.message); } }); }
     if (r) { const u = users.find(x => x.id === r.dataset.role), to = u.role === 'admin' ? 'user' : 'admin'; ask(to === 'admin' ? 'Jadikan admin?' : 'Cabut akses admin?', `${u.full_name || u.email} ${to === 'admin' ? 'akan bisa melihat semua data pengguna dan mengubah bank soal.' : 'akan kembali menjadi peserta biasa.'}`, async () => { try { must(await sb.rpc('admin_set_role', { uid: u.id, new_role: to })); toast('Peran diperbarui.'); paintUsers(); } catch (x) { toast(x.message); } }); }
     if (b) { const u = users.find(x => x.id === b.dataset.block), to = !u.blocked; ask(to ? 'Blokir pengguna?' : 'Aktifkan pengguna?', to ? `${u.full_name || u.email} tidak akan bisa masuk ke aplikasi.` : `${u.full_name || u.email} akan bisa masuk kembali.`, async () => { try { must(await sb.rpc('admin_set_blocked', { uid: u.id, is_blocked: to })); toast(to ? 'Pengguna diblokir.' : 'Pengguna diaktifkan.'); paintUsers(); } catch (x) { toast(x.message); } }); }
   };
@@ -81,6 +86,60 @@ async function paintAtt() {
   };
 }
 
+/* ---------- kode akses (voucher) ---------- */
+let vFilter = '';
+async function paintV() {
+  const [vs, us] = await Promise.all([sb.from('vouchers').select('*').order('created_at', { ascending: false }).limit(2000), sb.from('profiles').select('id,full_name,email').limit(5000)]);
+  const list = must(vs), who = new Map((us.data || []).map(u => [u.id, u]));
+  const fmt = c => 'HB-' + c.slice(2, 6) + '-' + c.slice(6, 10) + '-' + c.slice(10, 14);
+  const used = list.filter(v => v.used_by).length, free = list.filter(v => !v.used_by && !v.revoked).length;
+  const batches = [...new Set(list.map(v => v.batch).filter(Boolean))];
+  $('admBody').innerHTML = `<div class="card" style="margin-bottom:16px"><h3 style="font-size:19px;margin-bottom:6px">Buat kode baru</h3>
+      <p class="small mute">Setiap kode unik, sekali pakai, dan langsung terkunci ke akun pertama yang menukarkannya. Kirim satu kode untuk satu pembeli.</p>
+      <form id="vGen" class="row" style="margin-top:12px;align-items:end"><label class="f" style="flex:0 1 120px">Jumlah<input class="i" id="vN" type="number" min="1" max="500" value="10" required></label>
+      <label class="f" style="flex:1 1 200px">Label batch (opsional)<input class="i" id="vBatch" placeholder="mis. lynk-des-2026" maxlength="40"></label><button class="btn pri" id="vGo">Buat kode</button></form>
+      <div id="vNew"></div></div>
+    <div class="stats"><div class="stat"><b>${list.length}</b><span>kode dibuat</span></div><div class="stat"><b>${free}</b><span>belum dipakai</span></div><div class="stat"><b>${used}</b><span>sudah dipakai</span></div></div>
+    <div class="toolbar" style="margin-top:16px"><input class="i" id="vSearch" type="search" placeholder="Cari kode, catatan, atau email"><select class="i" id="vSt" style="flex:0 1 170px"><option value="">Semua status</option><option value="free">Belum dipakai</option><option value="used">Sudah dipakai</option><option value="rev">Dicabut</option></select>
+      <select class="i" id="vB" style="flex:0 1 190px"><option value="">Semua batch</option>${batches.map(b => `<option>${esc(b)}</option>`).join('')}</select><button class="btn" id="vCopy">Salin yang tampil</button><button class="btn" id="vCsv">Unduh CSV</button></div>
+    <div class="tbl vlist"><table class="stack"><thead><tr><th>Kode</th><th>Batch / catatan</th><th>Status</th><th>Dibuat</th><th></th></tr></thead><tbody id="vBody"></tbody></table></div>`;
+  let shown = [];
+  const status = v => v.revoked ? 'rev' : v.used_by ? 'used' : 'free';
+  const paint = () => {
+    const q = $('vSearch').value.toLowerCase().replace(/[^a-z0-9@. ]/g, ''), st = $('vSt').value, b = $('vB').value;
+    shown = list.filter(v => (!st || status(v) === st) && (!b || v.batch === b) && (!q || v.code.toLowerCase().includes(q.replace(/[^a-z0-9]/g, '')) || (v.note || '').toLowerCase().includes(q) || (who.get(v.used_by)?.email || '').toLowerCase().includes(q)));
+    $('vBody').innerHTML = shown.slice(0, 500).map(v => { const u = who.get(v.used_by); return `<tr><td><code>${fmt(v.code)}</code></td>
+      <td>${esc(v.batch || '–')}${v.note ? `<br><span class="small mute">${esc(v.note)}</span>` : ''}</td>
+      <td>${v.revoked ? '<span style="color:var(--bad)">Dicabut</span>' : u ? `<b>Dipakai</b><br><span class="small mute">${esc(u.full_name || u.email)} · ${esc(fmtDate(v.used_at))}</span>` : 'Belum dipakai'}</td>
+      <td class="small">${esc(fmtDate(v.created_at))}</td>
+      <td><div class="row"><button class="btn sm" data-cp="${v.code}">Salin</button><button class="btn sm" data-nt="${v.code}">Catatan</button>${v.revoked ? '' : `<button class="btn sm" data-rv="${v.code}">Cabut</button>`}</div></td></tr>`; }).join('') || '<tr><td colspan="5" class="mute">Belum ada kode.</td></tr>';
+  };
+  ['vSearch', 'vSt', 'vB'].forEach(id => $(id).oninput = paint); paint();
+  const copy = t => navigator.clipboard.writeText(t).then(() => toast('Disalin.'), () => toast('Gagal menyalin.'));
+  $('vCopy').onclick = () => copy(shown.map(v => fmt(v.code)).join('\n'));
+  $('vCsv').onclick = () => {
+    const q = x => '"' + String(x ?? '').replace(/"/g, '""') + '"';
+    const csv = ['kode,batch,catatan,status,dipakai_oleh,dipakai_pada,dibuat'].concat(shown.map(v => [fmt(v.code), v.batch, v.note, { free: 'belum dipakai', used: 'dipakai', rev: 'dicabut' }[status(v)], who.get(v.used_by)?.email, v.used_at, v.created_at].map(q).join(','))).join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' })); a.download = 'kode-akses-hidayatbelajar.csv'; a.click();
+  };
+  $('vGen').onsubmit = e => { e.preventDefault(); withBtn($('vGo'), async () => {
+    try {
+      const codes = must(await sb.rpc('admin_generate_vouchers', { n: +$('vN').value, p_batch: $('vBatch').value.trim() || null }));
+      const txt = codes.join('\n');
+      await paintV();
+      $('vNew').innerHTML = `<p class="msg ok" style="margin-top:12px">${codes.length} kode baru dibuat.</p><textarea class="i" readonly rows="${Math.min(codes.length, 8)}" style="margin-top:8px;font-family:ui-monospace,monospace">${esc(txt)}</textarea><button class="btn sm" id="vCpNew" style="margin-top:8px">Salin semua kode baru</button>`;
+      $('vCpNew').onclick = () => copy(txt);
+    } catch (x) { toast(x.message); }
+  }); };
+  $('vBody').onclick = e => {
+    const c = e.target.closest('[data-cp]'), n = e.target.closest('[data-nt]'), r = e.target.closest('[data-rv]');
+    if (c) copy(fmt(c.dataset.cp));
+    if (n) { const v = list.find(x => x.code === n.dataset.nt); const t = prompt('Catatan untuk ' + fmt(v.code) + ' (mis. nama/email pembeli):', v.note || ''); if (t === null) return;
+      sb.rpc('admin_voucher_note', { p_code: v.code, p_note: t.trim() }).then(({ error }) => { if (error) return toast(error.message); v.note = t.trim(); paint(); toast('Catatan disimpan.'); }); }
+    if (r) ask('Cabut kode ini?', 'Kode tidak bisa dipakai lagi. Jika sudah dipakai, akses premium akun tersebut juga dicabut.', async () => { try { must(await sb.rpc('admin_revoke_voucher', { p_code: r.dataset.rv })); toast('Kode dicabut.'); paintV(); } catch (x) { toast(x.message); } }, 'Cabut');
+  };
+}
+
 /* ---------- bank soal ---------- */
 const SECS = { SKD: ['TWK', 'TIU', 'TKP'], KOG: ['Verbal', 'Numerik', 'Logika', 'Spasial'] };
 async function paintQ() {
@@ -97,7 +156,7 @@ async function paintQ() {
     const s = qFilter.s.toLowerCase(), f = list.filter(q => (!qFilter.k || q.k === qFilter.k) && (!s || (q.q || '').toLowerCase().includes(s)));
     const cnt = SECS[bank].map(k => `${k} ${list.filter(q => q.k === k && q.active !== false).length}`).join(' · ');
     $('qInfo').textContent = `Soal aktif: ${cnt}. Soal bawaan yang diedit disimpan sebagai salinan di database.`;
-    $('qBody').innerHTML = f.map(q => `<tr><td class="small">${esc(q.id)}</td><td>${esc(q.k)}${q.p ? ' · Paket ' + q.p : ' · Acak'}<br><span class="small mute">${esc(q.t || '')}</span></td><td>${esc((q.q || '').slice(0, 140))}${(q.q || '').length > 140 ? '…' : ''}${q.fo ? ' <span class="tag">gambar</span>' : ''}${q.src === 'db' ? ' <span class="tag">diedit</span>' : ''}</td>
+    $('qBody').innerHTML = f.map(q => `<tr><td class="small">${esc(q.id)}</td><td>${esc(q.k)}${q.p ? ' · Paket ' + q.p : q.p === 0 ? ' · Contoh materi' : ' · Acak'}${q.prem ? ' <span class="tag">premium</span>' : ''}<br><span class="small mute">${esc(q.t || '')}</span></td><td>${esc((q.q || '').slice(0, 140))}${(q.q || '').length > 140 ? '…' : ''}${q.fo ? ' <span class="tag">gambar</span>' : ''}${q.src === 'db' ? ' <span class="tag">diedit</span>' : ''}</td>
       <td>${q.active === false ? '<span class="mute">Nonaktif</span>' : 'Aktif'}</td><td><button class="btn sm" data-ed="${esc(q.id)}">${q.fo ? 'Atur' : 'Edit'}</button></td></tr>`).join('') || '<tr><td colspan="5" class="mute">Tidak ada soal.</td></tr>';
   };
   $('qBank').onchange = () => { qFilter = { bank: $('qBank').value, k: '', s: '' }; paintQ(); };

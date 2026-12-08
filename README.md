@@ -92,6 +92,14 @@ Settings → Pages → Source: *Deploy from a branch* → Branch `main`, folder 
 
 ---
 
+### 7. Akses premium & kode voucher
+1. Jalankan `supabase/premium.sql` di SQL Editor (sekali, aman diulang).
+2. Jalankan file soal premium (`soal-premium.sql`, **tidak** ada di repo ini karena repo publik) di SQL Editor.
+3. Di web: **Admin → Kode akses → Buat kode**. Setiap kode unik, sekali pakai, dan terkunci ke akun pertama yang menukarkannya.
+4. Kirim satu kode untuk satu pembeli. Pembeli menukarkannya di **Akun saya → Akses premium**.
+
+Paket 1–2 dan Paket Acak gratis. Paket 3–10 dan Mode Try Out butuh akses premium. Admin juga bisa memberi/mencabut akses manual di tab Pengguna.
+
 ## Struktur file
 
 ```

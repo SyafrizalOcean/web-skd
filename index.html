@@ -115,8 +115,12 @@
     <h1 class="ptitle">Latihan SKD</h1>
     <p>Soal disusun mengikuti kisi-kisi SKD dan level HOTS. Bukan soal resmi BKN, yang bersifat rahasia.</p>
     <div class="paketbar"><span class="small"><b>Pilih paket soal</b></span>
-      <div class="seg" id="paketSel" role="group" aria-label="Pilih paket soal"><button type="button" data-p="1">Paket 1</button><button type="button" data-p="2">Paket 2</button><button type="button" data-p="3">Paket 3</button><button type="button" data-p="A">Acak</button></div>
+      <div class="seg" id="paketSel" role="group" aria-label="Pilih paket soal"></div>
       <span class="small mute" id="paketInfo"></span></div>
+    <button class="mode tocard" data-start="TO" id="toCard">
+      <div><span class="tag gold">Premium</span><h3 style="margin-top:8px">Mode Try Out</h3><p>Simulasi 110 soal dengan pengawasan seperti CAT: wajib layar penuh, pindah tab atau keluar layar penuh dicatat sebagai pelanggaran, dan tes dikumpulkan otomatis pada pelanggaran ke-3.</p><div class="meta">110 soal · 100 menit · paket sesuai pilihan di atas</div></div>
+      <svg viewBox="0 0 24 24" aria-hidden="true" class="toico"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
+    </button>
     <div class="cards">
       <button class="mode big" data-start="SKD-ALL">
         <div><h3>Simulasi SKD lengkap</h3><p style="margin-top:8px">TWK, TIU, lalu TKP berurutan seperti ujian CAT. Nilai dibandingkan dengan ambang batas resmi formasi umum.</p><div class="meta">110 soal · 100 menit</div></div>
@@ -159,7 +163,7 @@
 <main id="vExam" class="wrap hide">
   <div class="ebar">
     <div><div class="sub" id="subName"></div><div class="qno" id="progress"></div></div>
-    <div class="timer" id="timer">00:00</div>
+    <div class="row" style="gap:10px"><span class="viol hide" id="viol" title="Pelanggaran pengawasan"></span><div class="timer" id="timer">00:00</div></div>
   </div>
   <div class="exam">
     <div>
@@ -180,6 +184,9 @@
     </aside>
   </div>
 </main>
+
+<!-- peringatan pengawasan Try Out -->
+<div class="dlg hide" id="pDlg" role="alertdialog" aria-modal="true" aria-labelledby="pDlgT"><div class="card"><h3 id="pDlgT">Peringatan</h3><p id="pDlgP"></p><div class="row"><span class="sp"></span><button class="btn pri" id="pDlgBtn">Kembali ke tes</button></div></div></div>
 
 <!-- ============ HASIL ============ -->
 <main id="vResult" class="wrap hide">
@@ -266,13 +273,15 @@
     <div class="card"><h3 style="font-size:20px;margin-bottom:12px">Ganti kata sandi</h3>
       <form id="f_pass" style="display:grid;gap:10px"><label class="f">Kata sandi baru<input class="i" id="accP1" type="password" autocomplete="new-password" minlength="8" required></label><label class="f">Ulangi kata sandi baru<input class="i" id="accP2" type="password" autocomplete="new-password" minlength="8" required></label><p class="msg hide" id="accMsg"></p><button class="btn" id="accPassBtn">Ganti kata sandi</button></form></div>
   </div>
+  <div class="card prem" style="margin-top:18px"><h3 style="font-size:20px;margin-bottom:10px">Akses premium</h3><div id="premState"></div>
+    <form id="f_code" class="row" style="margin-top:12px;align-items:end"><label class="f" style="flex:1 1 240px">Kode akses<input class="i" id="accCode" placeholder="HB-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" required></label><button class="btn pri" id="accCodeBtn">Pakai kode</button></form></div>
   <button class="btn" id="logout" style="margin-top:18px">Keluar dari akun</button>
 </main>
 
 <!-- ============ ADMIN ============ -->
 <main id="vAdmin" class="wrap hide">
   <h1 style="font-size:clamp(28px,4vw,40px)">Panel admin</h1>
-  <div class="atabs" id="admTabs"><button class="btn sm" data-a="sum">Ringkasan</button><button class="btn sm" data-a="users">Pengguna</button><button class="btn sm" data-a="att">Hasil tes</button><button class="btn sm" data-a="q">Bank soal</button></div>
+  <div class="atabs" id="admTabs"><button class="btn sm" data-a="sum">Ringkasan</button><button class="btn sm" data-a="users">Pengguna</button><button class="btn sm" data-a="att">Hasil tes</button><button class="btn sm" data-a="q">Bank soal</button><button class="btn sm" data-a="v">Kode akses</button></div>
   <div id="admBody"></div>
 </main>
 

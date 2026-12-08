@@ -461,3 +461,22 @@ body.focus .sbar,body.noside .sbar{visibility:hidden;transition:none}
 .sbar>.brand .wm{font-size:17px}
 @media(max-width:820px){.auth>.card{order:-1}}
 .brand img{background:light-dark(transparent,#fff);border-radius:8px;padding:2px}
+
+/* ---------- Paket & akses premium ---------- */
+.seg button{display:inline-flex;align-items:center;gap:4px;min-width:44px;justify-content:center}
+.seg button .lk{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
+.mode.dim{opacity:.55}
+.lnk{color:var(--acc);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.card.prem{border-left:4px solid var(--hi)}
+.vlist code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;letter-spacing:.5px}
+
+/* ---------- Mode Try Out ---------- */
+.mode.tocard{display:flex;flex-direction:row;text-align:left;gap:18px;align-items:center;justify-content:space-between;width:100%;margin:0 0 16px;border:1.5px solid var(--hi);background:linear-gradient(135deg,light-dark(#fffaf0,#1d1a10),var(--paper))}
+.mode.tocard .toico{flex:0 0 64px;width:64px;height:64px;fill:none;stroke:var(--acc);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tag.gold{background:var(--hi);color:#0b1f3d;border-color:var(--hi)}
+.viol{font-size:13px;font-weight:800;padding:6px 10px;border-radius:10px;background:var(--soft);color:var(--mute);white-space:nowrap}
+.viol.bad{background:light-dark(#fde8e6,#3b1a1a);color:var(--bad)}
+body.proctor #vExam{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.proctor{background:var(--bg)}
+#pDlg .card{border-top:5px solid var(--bad)}
+@media (max-width:560px){.mode.tocard .toico{display:none}}

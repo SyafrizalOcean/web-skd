@@ -89,6 +89,19 @@ const API = {
     if (data?.error) throw new Error(data.error);
     return data.text;
   },
+  async access() {
+    if (!ONLINE) return [];
+    const { data, error } = await sb.from('entitlements').select('product,source,granted_at,expires_at');
+    if (error) { console.warn(error); return []; }
+    return data;
+  },
+  async redeem(code) {
+    if (!ONLINE) throw new Error('Penukaran kode aktif setelah web terhubung ke Supabase.');
+    const { data, error } = await sb.rpc('redeem_voucher', { p_code: code });
+    if (error) throw new Error(error.message);
+    if (!data?.ok) throw new Error(data?.error || 'Kode tidak dapat dipakai.');
+    return data;
+  },
   async questions() {
     if (!ONLINE) return [];
     const { data, error } = await sb.from('questions').select('*');
@@ -106,12 +119,14 @@ function mergeBank(base, rows, bank) {
   for (const r of rows.filter(r => r.bank === bank)) {
     const cur = map.get(r.id);
     if (cur && cur.fo) { cur.active = r.active; continue; }
-    map.set(r.id, { ...(cur || {}), id: r.id, k: r.k, t: r.t || '', q: r.q, o: r.o, a: r.a, s: r.s, e: r.e || '', active: r.active, src: 'db' });
+    map.set(r.id, { ...(cur || {}), id: r.id, k: r.k, t: r.t || '', q: r.q, o: r.o, a: r.a, s: r.s, e: r.e || '', active: r.active, p: r.paket ?? cur?.p, prem: !!r.premium, src: 'db' });
   }
   return [...map.values()];
 }
 async function loadBanks() {
-  const rows = await API.questions();
+  const [rows, acc] = await Promise.all([API.questions(), API.access()]);
+  S.access = acc.filter(a => !a.expires_at || new Date(a.expires_at) > new Date());
+  S.premium = S.profile?.role === 'admin' || S.access.some(a => a.product === 'SKD_PREMIUM');
   S.banks.SKD = mergeBank(window.SKD_BANK, rows, 'SKD');
   S.banks.KOG = mergeBank(window.KOG_BANK, rows, 'KOG');
   S.qrows = rows;
@@ -252,16 +267,32 @@ function paintHome() {
   $('cntAll').textContent = (sk.length + 30) + '+';
   window.GUIDE && GUIDE.home();
 }
-const PAKET_INFO = { 1: 'Paket 1: 110 soal tetap.', 2: 'Paket 2: 110 soal tetap, berbeda dari Paket 1.', 3: 'Paket 3: 110 soal tetap, berbeda dari Paket 1 dan 2.', A: 'Paket Acak: soal diambil acak dari seluruh bank, dan soal hitungan TIU dibuat baru setiap kali dibuka.' };
+/* ---------- paket soal & akses premium ---------- */
+const FREE = ['1', '2', 'A'];
+const PAKETS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'A'];
+const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true" class="lk"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg>';
+const locked = (p) => !FREE.includes(String(p)) && !S.premium;
 function paintPaket() {
   S.paket = S.paket || local.get('paket', '1');
-  document.querySelectorAll('#paketSel button').forEach(b => { const on = b.dataset.p === S.paket; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-  $('paketInfo').textContent = PAKET_INFO[S.paket];
+  if (!PAKETS.includes(S.paket)) S.paket = '1';
+  $('paketSel').innerHTML = PAKETS.map(p => `<button type="button" data-p="${p}" class="${p === S.paket ? 'on' : ''}" aria-pressed="${p === S.paket}">${p === 'A' ? 'Acak' : p}${locked(p) ? LOCK : ''}</button>`).join('');
+  const p = S.paket;
+  $('paketInfo').innerHTML = locked(p)
+    ? `<b>Paket ${p} termasuk akses premium.</b> Buka Paket 3–10 dan Mode Try Out dengan kode akses. <a href="#akun" class="lnk">Masukkan kode</a>`
+    : p === 'A' ? 'Paket Acak: soal diambil acak dari bank soal yang bisa Anda akses, dan soal hitungan TIU dibuat baru setiap kali dibuka.'
+    : `Paket ${p}: 110 soal tetap, berbeda dari paket lain.${FREE.includes(p) ? ' Gratis.' : ''}`;
+  document.querySelectorAll('#vLatihan [data-start^="SKD"]').forEach(b => b.classList.toggle('dim', locked(p)));
+  $('toCard').classList.toggle('dim', !S.premium);
 }
-document.querySelectorAll('#paketSel button').forEach(b => b.onclick = () => { S.paket = b.dataset.p; local.set('paket', S.paket); paintPaket(); });
+$('paketSel').onclick = (e) => { const b = e.target.closest('[data-p]'); if (!b) return; S.paket = b.dataset.p; local.set('paket', S.paket); paintPaket(); };
+function needPremium(what) {
+  ask('Akses premium', `${what} termasuk akses premium. Masukkan kode akses di halaman Akun. Kode bisa dibeli di toko HidayatBelajar.`, () => go('akun'), 'Masukkan kode');
+}
 $('ljkArt').innerHTML = Array.from({ length: 15 }, (_, i) => { const f = (i * 7 + 3) % 5; return `<div class="r"><span>${i + 1}</span>${[0, 1, 2, 3, 4].map(j => `<i class="${i < 11 && j === f ? 'f' : ''}"></i>`).join('')}</div>`; }).join('');
 document.querySelectorAll('[data-start]').forEach(b => b.onclick = () => {
   const m = b.dataset.start, learn = $('optLearn').checked, shuf = $('optShuffle').checked;
+  if (m === 'TO') return S.premium ? EXAM.startTO(S.paket || '1') : needPremium('Mode Try Out');
+  if (m.startsWith('SKD') && locked(S.paket)) return needPremium('Paket ' + S.paket);
   if (m.startsWith('SKD')) EXAM.startSKD(m.slice(4), learn, shuf, S.paket || '1');
   else if (m === 'KOG') EXAM.startKOG(learn, shuf);
   else if (m === 'KRA') PSI.kraepelin();
@@ -270,7 +301,7 @@ document.querySelectorAll('[data-start]').forEach(b => b.onclick = () => {
 });
 
 /* ---------- riwayat ---------- */
-const KIND = { 'TOPIK': 'Latihan materi', 'SKD-ALL': 'Simulasi SKD lengkap', 'SKD-TWK': 'TWK', 'SKD-TIU': 'TIU', 'SKD-TKP': 'TKP', 'KOG': 'Psikotes kognitif', 'KRA': 'Kraepelin', 'DISC': 'Kepribadian DISC', 'DRAW-W': 'Wartegg', 'DRAW-O': 'Gambar orang', 'DRAW-P': 'Gambar pohon' };
+const KIND = { 'TO': 'Try Out SKD', 'TOPIK': 'Latihan materi', 'SKD-ALL': 'Simulasi SKD lengkap', 'SKD-TWK': 'TWK', 'SKD-TIU': 'TIU', 'SKD-TKP': 'TKP', 'KOG': 'Psikotes kognitif', 'KRA': 'Kraepelin', 'DISC': 'Kepribadian DISC', 'DRAW-W': 'Wartegg', 'DRAW-O': 'Gambar orang', 'DRAW-P': 'Gambar pohon' };
 async function paintHist() {
   $('histList').innerHTML = '<p class="mute"><span class="spin"></span> Memuat…</p>';
   try {
@@ -290,7 +321,23 @@ function paintAcc() {
   $('accEmail').textContent = ONLINE ? S.user.email : 'Mode demo (belum terhubung ke Supabase)';
   $('accRole').textContent = S.profile.role === 'admin' ? 'Admin' : 'Peserta';
   $('accMsg').classList.add('hide');
+  paintPrem();
 }
+function paintPrem() {
+  const shop = window.APP_CONFIG?.SHOP_URL;
+  const a = (S.access || []).find(x => x.product === 'SKD_PREMIUM');
+  $('premState').innerHTML = S.premium
+    ? `<p class="msg ok">Akses premium aktif${a ? ` sejak ${esc(fmtDate(a.granted_at))}` : ' (admin)'}. Paket 1–10 dan Mode Try Out sudah terbuka.</p>`
+    : `<p>Akses premium membuka <b>Paket 3–10</b> (880 soal tetap) dan <b>Mode Try Out</b> dengan pengawasan seperti ujian sungguhan.</p>${shop ? `<p class="small" style="margin-top:6px">Belum punya kode? <a class="lnk" href="${esc(shop)}" target="_blank" rel="noopener">Beli di toko HidayatBelajar</a>. Setiap kode hanya bisa dipakai oleh satu akun.</p>` : ''}`;
+  $('f_code').classList.toggle('hide', !!S.premium);
+}
+$('f_code').onsubmit = (e) => {
+  e.preventDefault(); const c = $('accCode').value.trim(); if (!c) return;
+  withBtn($('accCodeBtn'), async () => {
+    try { await API.redeem(c); await loadBanks(); $('accCode').value = ''; paintPrem(); toast('Kode berhasil dipakai. Akses premium aktif.'); }
+    catch (x) { toast(x.message); }
+  });
+};
 $('f_name').onsubmit = (e) => { e.preventDefault(); const n = $('accName').value.trim(); if (!n) return; withBtn($('accNameBtn'), async () => { try { await API.updateName(n); S.profile.full_name = n; paintNav(); toast('Nama disimpan.'); } catch (x) { toast(x.message); } }); };
 $('f_pass').onsubmit = (e) => {
   e.preventDefault(); const a = $('accP1').value, b = $('accP2').value, m = $('accMsg');
