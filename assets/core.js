@@ -265,13 +265,14 @@ async function enter(user) {
 function paintHome() {
   const n = (S.profile.full_name || '').split(' ')[0];
   $('hello').textContent = n ? 'Halo, ' + n : 'Selamat datang';
-  const np = new Set(S.banks.SKD.filter(q => q.p >= 1 && q.active !== false).map(q => q.p)).size;
+  const np = new Set(S.banks.SKD.filter(q => q.p >= 1 && q.p <= 10 && q.active !== false).map(q => q.p)).size;
   $('cntPaket').textContent = np; $('cntAll').textContent = (np * 110).toLocaleString('id-ID') + '+';
   window.GUIDE && GUIDE.home();
 }
 /* ---------- paket soal (semua gratis) ---------- */
 const PAKETS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'A'];
 const hasPaket = (p) => p === 'A' || S.banks.SKD.some(q => q.p === +p && q.active !== false);
+const TO_SETS = () => { const s = [...new Set(S.banks.SKD.filter(q => q.p > 100 && q.active !== false).map(q => q.p - 100))].sort((a, b) => a - b); return s.length ? s : Array.from({ length: window.APP_CONFIG?.TO_COUNT || 5 }, (_, i) => i + 1); };
 function paintPaket() {
   S.paket = S.paket || local.get('paket', '1');
   if (!PAKETS.includes(S.paket) || !hasPaket(S.paket)) S.paket = '1';
@@ -296,7 +297,7 @@ document.addEventListener('submit', (e) => {
 function premBox() {
   const shop = SHOP(), a = (S.access || []).find(x => x.product === 'SKD_PREMIUM');
   if (S.premium) return `<p class="msg ok">Akses Try Out aktif${a ? ` sejak ${esc(fmtDate(a.granted_at))}` : ' (admin)'}. Selamat berlatih!</p>`;
-  return `<h3>Buka akses Try Out</h3><p>Akses premium membuka <b>10 Try Out berpengawasan</b> dan Try Out Acak. Beli sekali, berlaku seterusnya untuk akun Anda.</p>
+  return `<h3>Buka akses Try Out</h3><p>Akses premium membuka <b>${TO_SETS().length} Try Out eksklusif</b>: soal khusus level HOTS yang <b>tidak ada di paket latihan gratis</b>, lengkap dengan pembahasan, dikerjakan dengan pengawasan seperti CAT. Beli sekali, berlaku seterusnya untuk akun Anda.</p>
     <ol class="steps small"><li>Beli akses Try Out di ${shop ? `<a class="lnk" href="${esc(shop)}" target="_blank" rel="noopener">toko HidayatBelajar (lynk.id)</a>` : 'toko HidayatBelajar'}.</li><li>Anda akan menerima kode akses unik, misalnya <code>HB-ABCD-EFGH-JKLM</code>.</li><li>Masukkan kode di bawah. Satu kode hanya bisa dipakai oleh satu akun.</li></ol>
     ${codeForm()}`;
 }
@@ -304,7 +305,7 @@ async function paintTO() {
   $('toAcc').innerHTML = premBox();
   $('toAcc').classList.toggle('on', !!S.premium);
   const lock = S.premium ? '' : '<svg viewBox="0 0 24 24" aria-hidden="true" class="lk"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/></svg>';
-  $('toList').innerHTML = PAKETS.filter(hasPaket).map(p => `<button type="button" class="tobtn${S.premium ? '' : ' dim'}" data-to="${p}"><b>${p === 'A' ? 'Acak' : p}</b><span>${p === 'A' ? 'Try Out Acak' : 'Try Out ' + p}</span><small>110 soal · 100 menit</small>${lock}</button>`).join('');
+  $('toList').innerHTML = TO_SETS().map(n => `<button type="button" class="tobtn${S.premium ? '' : ' dim'}" data-to="${n}"><b>${n}</b><span>Try Out ${n}</span><small>110 soal · 100 menit</small>${lock}</button>`).join('');
   $('toHist').innerHTML = '<p class="mute small"><span class="spin"></span> Memuat…</p>';
   try {
     const h = (await API.myAttempts()).filter(r => r.kind === 'TO');

@@ -98,7 +98,7 @@ Settings → Pages → Source: *Deploy from a branch* → Branch `main`, folder 
 3. Di web: **Admin → Kode akses → Buat kode**. Setiap kode unik, sekali pakai, dan terkunci ke akun pertama yang menukarkannya.
 4. Kirim satu kode untuk satu pembeli. Pembeli menukarkannya di **Akun saya → Akses premium**.
 
-Paket 1–2 dan Paket Acak gratis. Paket 3–10 dan Mode Try Out butuh akses premium. Admin juga bisa memberi/mencabut akses manual di tab Pengguna.
+Paket latihan 1–10 dan Paket Acak gratis untuk pengguna yang login. Menu **Try Out SKD** berisi set soal eksklusif (paket 101 dst., premium) yang hanya bisa dibaca akun premium; jumlah set yang ditampilkan terkunci diatur lewat `TO_COUNT` di `assets/config.js`. Admin juga bisa memberi/mencabut akses manual di tab Pengguna.
 
 ## Struktur file
 

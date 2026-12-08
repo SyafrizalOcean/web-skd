@@ -6,5 +6,7 @@ window.APP_CONFIG = {
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF6cWdxaXpjaHh0enNpaGR0a2lpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2MjAzMjcsImV4cCI6MjExMjE5NjMyN30.6useam_fCrqhdDdVRvSe9gQ9miFSEVUeUVu52QZEi8Q',
   SITE_URL: 'https://syafrizalocean.github.io/web-skd/',
   /* halaman toko tempat membeli kode akses premium */
-  SHOP_URL: 'https://lynk.id/hidayatsyafrizal'
+  SHOP_URL: 'https://lynk.id/hidayatsyafrizal',
+  /* jumlah set Try Out eksklusif (ditampilkan terkunci untuk akun non-premium) */
+  TO_COUNT: 5
 };

@@ -18,7 +18,8 @@ function build(bank, sections, shuf) {
 /* soal untuk satu bagian dalam paket tertentu: '1' | '2' | '3' | 'A' (acak) */
 const SEED = p => p * 1001; // seed generator TIU per paket (2 → 2002, 3 → 3003, …)
 function paketQs(paket, k) {
-  const pool = APP.S.banks.SKD.filter(q => q.k === k && q.active !== false);
+  // soal Try Out (p > 100) tidak pernah masuk latihan gratis
+  const pool = APP.S.banks.SKD.filter(q => q.k === k && q.active !== false && !(q.p > 100));
   if (paket === 'A') {
     if (k === 'TIU') return [...shuffle(pool).slice(0, 17), ...GEN.make(Object.keys(GEN.GROUPS), 18)];
     return shuffle(pool).slice(0, FULL[k].n);
@@ -159,7 +160,7 @@ function finishSKD(timeout, dur) {
     total: tot, totalSub: `dari ${max} poin`, rows,
     note: full ? 'Garis kuning adalah ambang batas resmi formasi umum' + (ks.length === 3 ? ': TWK 65, TIU 80, TKP 166.' : ` untuk ${ks[0]}: ${out[ks[0]].pg}.`) : 'Garis kuning adalah ambang batas yang disesuaikan proporsional ke jumlah soal (dari TWK 65/150, TIU 80/175, TKP 166/225).',
     review: { items: X.items, ans: X.ans, flag: X.flag },
-    again: () => X0.to ? startTO(X0.paket) : startSKD(X0.sec, X0.learn, X0.shuf, X0.paket),
+    again: () => X0.to ? startTO(X0.to) : startSKD(X0.sec, X0.learn, X0.shuf, X0.paket),
     attempt: { kind: X.kind, title: X.title, score: tot, max_score: max, passed: pass, duration_sec: dur, detail: { paket: X0.paket, ...(X.proctor ? { pelanggaran: X.viol } : {}), subtes: summary.subtes, per_materi: summary.per_materi, jawaban: X.items.map((t, i) => [t.q.id, X.ans[i]]) } },
     ai: { kind: 'SKD', summary }
   });
@@ -191,21 +192,27 @@ function startSKD(sec, learn, shuf, paket = '1') {
   run({ mode: 'SKD', kind: 'SKD-' + sec, title: (sec === 'ALL' ? 'Simulasi SKD lengkap' : NAME[sec]) + ' · ' + PNAME(paket), sections, items, learn, timeSec: Math.round(items.length * 100 * 60 / 110) });
 }
 /* Try Out: simulasi lengkap dengan pengawasan (premium) */
-function startTO(paket = '1') {
+/* soal satu set Try Out: soal tulisan khusus + soal figural dari generator dengan seed tetap */
+function toQs(n, k) {
+  const qs = APP.S.banks.SKD.filter(q => q.k === k && q.p === 100 + n && q.active !== false);
+  return k === 'TIU' && qs.length ? qs.concat(GEN.make(['Figural'], FULL.TIU.n - qs.length, 9000 + n * 37)) : qs;
+}
+function startTO(n) {
+  n = +n;
   const fs = PROC.canFs();
-  ask('Mulai Try Out?', `${paket === 'A' ? 'Try Out Acak' : 'Try Out ' + paket}: 110 soal, 100 menit. ${fs ? 'Tes berjalan dalam layar penuh. ' : ''}Pindah tab, membuka aplikasi lain${fs ? ', atau keluar dari layar penuh' : ''} dicatat sebagai pelanggaran. Pada pelanggaran ke-3, tes otomatis dikumpulkan. Salin teks dan klik kanan dinonaktifkan. Pastikan koneksi stabil dan notifikasi dimatikan.`, () => {
+  ask('Mulai Try Out?', `Try Out ${n}: 110 soal, 100 menit. ${fs ? 'Tes berjalan dalam layar penuh. ' : ''}Pindah tab, membuka aplikasi lain${fs ? ', atau keluar dari layar penuh' : ''} dicatat sebagai pelanggaran. Pada pelanggaran ke-3, tes otomatis dikumpulkan. Salin teks dan klik kanan dinonaktifkan. Pastikan koneksi stabil dan notifikasi dimatikan.`, () => {
     if (fs) PROC.enterFs();
-    X0 = { sec: 'ALL', learn: false, shuf: true, paket, to: true };
+    X0 = { sec: 'ALL', learn: false, shuf: true, paket: 'TO' + n, to: n };
     const sections = ['TWK', 'TIU', 'TKP'];
-    const items = wrap(sections.flatMap(k => shuffle(paketQs(paket, k))), true);
-    run({ mode: 'SKD', kind: 'TO', title: paket === 'A' ? 'Try Out Acak' : 'Try Out ' + paket, sections, items, learn: false, proctor: true, timeSec: 100 * 60 });
+    const items = wrap(sections.flatMap(k => shuffle(toQs(n, k))), true);
+    run({ mode: 'SKD', kind: 'TO', title: 'Try Out ' + n, sections, items, learn: false, proctor: true, timeSec: 100 * 60 });
   }, 'Mulai Try Out');
 }
 /* latihan 10 soal per topik materi (mode belajar) */
 function startTopic(sec, tags, judul) {
   X0 = { sec, tags, judul };
   const genTags = tags.filter(t => GEN.GROUPS[t]);
-  const hand = shuffle(APP.S.banks.SKD.filter(q => q.k === sec && q.active !== false && tags.includes(q.t)));
+  const hand = shuffle(APP.S.banks.SKD.filter(q => q.k === sec && q.active !== false && !(q.p > 100) && tags.includes(q.t)));
   const qs = genTags.length ? [...hand.slice(0, 4), ...GEN.make(genTags, 10 - Math.min(4, hand.length))] : hand.slice(0, 10);
   run({ mode: 'TOPIK', kind: 'TOPIK', title: 'Latihan materi: ' + judul, sections: [sec], items: wrap(shuffle(qs), true), learn: true, timeSec: 0 });
 }
