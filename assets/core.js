@@ -102,6 +102,12 @@ const API = {
     if (!data?.ok) throw new Error(data?.error || 'Kode tidak dapat dipakai.');
     return data;
   },
+  async claimOrders() {
+    if (!ONLINE) return 0;
+    const { data, error } = await sb.rpc('claim_lynk_orders');
+    if (error) { console.warn(error); return 0; }
+    return data || 0;
+  },
   async questions() {
     if (!ONLINE) return [];
     // Supabase membatasi 1.000 baris per permintaan, jadi ambil bertahap sampai habis
@@ -263,9 +269,11 @@ async function enter(user) {
   S.user = user;
   try { S.profile = await API.profile(user); } catch (e) { S.profile = { full_name: '', role: 'user' }; }
   if (S.profile.blocked) { await API.signOut(); entering = null; S.user = null; paintNav(); show('vAuth'); authMsg('Akun Anda dinonaktifkan oleh admin. Hubungi pengelola situs.', 'err'); return; }
+  const claimed = await API.claimOrders();
   await loadBanks();
   paintNav();
   route();
+  if (claimed) toast('Pembayaran dari lynk.id terdeteksi. Akses premium 1 tahun sudah aktif!');
 }
 
 /* ---------- beranda ---------- */
@@ -316,8 +324,8 @@ function premBox() {
   return `<div class="pricebar"><div><h3>${old ? 'Masa aktif premium Anda telah berakhir' : 'Buka akses Try Out'}</h3>
       <p>${old && old.expires_at ? `Akses premium berakhir pada ${esc(fmtDay(old.expires_at))}. ` : ''}Akses premium membuka <b>${TO_SETS().length} Try Out eksklusif</b>: soal khusus level HOTS yang <b>tidak ada di paket latihan gratis</b>, lengkap dengan pembahasan, dikerjakan dengan pengawasan seperti CAT.</p></div>
       <div class="price"><b>${esc(price)}</b><span>untuk ${esc(dur)} akses</span>${buy}</div></div>
-    <ol class="steps small"><li>Beli akses premium di toko HidayatBelajar (lynk.id), lalu kirim bukti pembelian sesuai petunjuk yang Anda terima.</li><li>Anda akan menerima kode akses unik, misalnya <code>HB-ABCD-EFGH-JKLM</code>.</li><li>Masukkan kode di bawah. Satu kode hanya untuk satu akun dan berlaku ${esc(dur)} sejak dipakai.</li></ol>
-    ${codeForm()}`;
+    <ol class="steps small"><li>Klik <b>Beli akses premium</b> dan bayar di lynk.id.</li><li>Saat checkout, isi email <b>sama persis</b> dengan email akun ini${S.user?.email ? `: <code>${esc(S.user.email)}</code>` : ''}.</li><li>Setelah pembayaran berhasil, akses premium aktif otomatis. Muat ulang halaman ini atau masuk kembali bila belum terlihat.</li></ol>
+    <details class="codealt"><summary>Punya kode akses? Masukkan di sini</summary>${codeForm()}</details>`;
 }
 async function paintTO() {
   $('toAcc').innerHTML = premBox();

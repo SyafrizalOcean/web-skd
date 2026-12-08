@@ -507,3 +507,5 @@ body.proctor{background:var(--bg)}
 .price b{font-size:32px;font-weight:800;color:var(--acc);line-height:1}
 .price span{font-size:14px;color:var(--mute)}
 .price .buy{margin-top:8px;width:100%;text-align:center}
+details.codealt{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+details.codealt summary{cursor:pointer;font-weight:700;color:var(--acc);font-size:15px}

@@ -100,6 +100,14 @@ Settings → Pages → Source: *Deploy from a branch* → Branch `main`, folder 
 
 Paket latihan 1–10 dan Paket Acak gratis untuk pengguna yang login. Menu **Try Out SKD** berisi set soal eksklusif (paket 101 dst., premium) yang hanya bisa dibaca akun premium; jumlah set yang ditampilkan terkunci diatur lewat `TO_COUNT` di `assets/config.js`. Admin juga bisa memberi/mencabut akses manual di tab Pengguna.
 
+### 8. Pembayaran otomatis lynk.id (webhook)
+1. Jalankan ulang `supabase/premium.sql` (menambah tabel pesanan lynk).
+2. Supabase → Edge Functions → buat fungsi `lynk-webhook`, tempel isi `supabase/functions/lynk-webhook/index.ts`, **matikan Verify JWT**, lalu deploy.
+3. Salin URL fungsi (`https://<project>.supabase.co/functions/v1/lynk-webhook`) ke dashboard lynk.id (pengaturan integrasi/webhook), simpan, lalu salin **Merchant Key** yang muncul.
+4. Supabase → Edge Functions → Secrets: tambahkan `LYNK_MERCHANT_KEY` = merchant key tadi.
+5. Judul produk di lynk.id harus mengandung kata "Premium" (atau atur `LYNK_PRODUCT_KEYWORD`).
+Pembeli yang memakai email sama dengan akun web langsung mendapat premium 1 tahun. Pantau di Admin → Pembelian lynk.id.
+
 ## Struktur file
 
 ```

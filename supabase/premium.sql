@@ -181,3 +181,100 @@ create policy "tes: simpan milik sendiri" on public.attempts
 -- ---------- Masa aktif premium 1 tahun ----------
 -- akses lama tanpa tanggal berakhir diberi masa aktif 1 tahun sejak diberikan
 update public.entitlements set expires_at = granted_at + interval '1 year' where expires_at is null;
+
+-- =====================================================================
+-- Pembayaran otomatis lewat webhook Lynk.id
+-- =====================================================================
+create table if not exists public.lynk_orders (
+  ref_id text primary key,
+  email text,
+  name text,
+  phone text,
+  product text,
+  amount numeric,
+  years integer not null default 1,
+  status text not null default 'pending' check (status in ('pending','granted')),
+  user_id uuid references public.profiles(id) on delete set null,
+  raw jsonb,
+  created_at timestamptz not null default now(),
+  granted_at timestamptz
+);
+create index if not exists lynk_orders_email_idx on public.lynk_orders (lower(email), status);
+alter table public.lynk_orders enable row level security;
+drop policy if exists "lynk: admin baca" on public.lynk_orders;
+create policy "lynk: admin baca" on public.lynk_orders for select to authenticated using (public.is_admin());
+
+create table if not exists public.lynk_logs (
+  id bigint generated always as identity primary key,
+  received_at timestamptz not null default now(),
+  ok boolean,
+  note text,
+  ref_id text,
+  raw jsonb
+);
+alter table public.lynk_logs enable row level security;
+drop policy if exists "lynk log: admin baca" on public.lynk_logs;
+create policy "lynk log: admin baca" on public.lynk_logs for select to authenticated using (public.is_admin());
+
+-- tambah masa aktif premium n tahun (hanya dipanggil dari fungsi lain)
+create or replace function public.grant_premium_years(uid uuid, n integer, p_source text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.entitlements (user_id, product, source, granted_at, expires_at)
+    values (uid, 'SKD_PREMIUM', p_source, now(), now() + make_interval(years => n))
+    on conflict (user_id, product) do update set
+      source = excluded.source,
+      expires_at = greatest(coalesce(public.entitlements.expires_at, now()), now()) + make_interval(years => n);
+end; $$;
+revoke execute on function public.grant_premium_years(uuid, integer, text) from public, anon, authenticated;
+
+-- dipanggil Edge Function (service role): simpan pesanan, langsung berikan akses bila akun terverifikasi sudah ada
+create or replace function public.lynk_record_order(p_ref text, p_email text, p_name text, p_phone text, p_product text, p_amount numeric, p_years integer, p_raw jsonb)
+returns text language plpgsql security definer set search_path = public as $$
+declare o public.lynk_orders; uid uuid;
+begin
+  select * into o from public.lynk_orders where ref_id = p_ref;
+  if found then return o.status || ' (duplikat)'; end if;            -- webhook dikirim ulang: abaikan
+  insert into public.lynk_orders (ref_id, email, name, phone, product, amount, years, raw)
+    values (p_ref, lower(p_email), p_name, p_phone, p_product, p_amount, greatest(p_years, 1), p_raw);
+  select u.id into uid from auth.users u
+    where lower(u.email) = lower(p_email) and u.email_confirmed_at is not null limit 1;
+  if uid is not null and exists (select 1 from public.profiles where id = uid) then
+    perform public.grant_premium_years(uid, greatest(p_years, 1), 'lynk ' || p_ref);
+    update public.lynk_orders set status = 'granted', user_id = uid, granted_at = now() where ref_id = p_ref;
+    return 'granted';
+  end if;
+  return 'pending';
+end; $$;
+revoke execute on function public.lynk_record_order(text, text, text, text, text, numeric, integer, jsonb) from public, anon, authenticated;
+
+-- dipanggil aplikasi setiap kali pengguna masuk: klaim pesanan yang emailnya sama dengan email akun (terverifikasi)
+create or replace function public.claim_lynk_orders()
+returns integer language plpgsql security definer set search_path = public as $$
+declare em text; o record; n integer := 0;
+begin
+  if auth.uid() is null then return 0; end if;
+  select lower(email) into em from auth.users where id = auth.uid() and email_confirmed_at is not null;
+  if em is null then return 0; end if;
+  for o in select * from public.lynk_orders where status = 'pending' and lower(email) = em for update loop
+    perform public.grant_premium_years(auth.uid(), o.years, 'lynk ' || o.ref_id);
+    update public.lynk_orders set status = 'granted', user_id = auth.uid(), granted_at = now() where ref_id = o.ref_id;
+    n := n + 1;
+  end loop;
+  return n;
+end; $$;
+revoke execute on function public.claim_lynk_orders() from anon;
+
+-- admin: berikan pesanan pending ke akun tertentu (mis. pembeli memakai email berbeda saat checkout)
+create or replace function public.admin_assign_lynk_order(p_ref text, uid uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare o public.lynk_orders;
+begin
+  if not public.is_admin() then raise exception 'Hanya admin'; end if;
+  select * into o from public.lynk_orders where ref_id = p_ref for update;
+  if not found then raise exception 'Pesanan tidak ditemukan'; end if;
+  if o.status = 'granted' then raise exception 'Pesanan ini sudah diberikan'; end if;
+  perform public.grant_premium_years(uid, o.years, 'lynk ' || o.ref_id);
+  update public.lynk_orders set status = 'granted', user_id = uid, granted_at = now() where ref_id = p_ref;
+end; $$;
+revoke execute on function public.admin_assign_lynk_order(text, uuid) from anon;

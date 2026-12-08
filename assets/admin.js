@@ -11,8 +11,9 @@ function open() {
 function setTab(t) {
   tab = t;
   document.querySelectorAll('#admTabs button').forEach(b => b.classList.toggle('pri', b.dataset.a === t));
+  $('admBody').onclick = null;
   $('admBody').innerHTML = '<p class="mute"><span class="spin"></span> Memuat…</p>';
-  ({ sum: paintSum, users: paintUsers, att: paintAtt, q: paintQ, v: paintV })[t]().catch(e => { $('admBody').innerHTML = `<p class="msg err">${esc(e.message)}</p>`; });
+  ({ sum: paintSum, users: paintUsers, att: paintAtt, q: paintQ, v: paintV, buy: paintBuy })[t]().catch(e => { $('admBody').innerHTML = `<p class="msg err">${esc(e.message)}</p>`; });
 }
 document.querySelectorAll('#admTabs button').forEach(b => b.onclick = () => setTab(b.dataset.a));
 const must = ({ data, error, count }) => { if (error) throw error; return count ?? data; };
@@ -83,6 +84,31 @@ async function paintAtt() {
       $('aiDlgB').innerHTML = `<p class="small mute">${esc(fmtDate(a.created_at))}${a.duration_sec ? ' · ' + Math.round(a.duration_sec / 60) + ' menit' : ''}</p><pre style="white-space:pre-wrap;font-size:13px;background:var(--soft);padding:12px;border-radius:10px;max-height:240px;overflow:auto">${esc(JSON.stringify(det, null, 2))}</pre><h4 style="margin-top:12px">Analisis AI</h4>${a.ai_feedback ? md(a.ai_feedback) : '<p class="mute">Belum ada.</p>'}`;
       $('aiDlg').classList.remove('hide'); }
     if (d) ask('Hapus hasil tes ini?', 'Data yang dihapus tidak bisa dikembalikan.', async () => { try { must(await sb.from('attempts').delete().eq('id', d.dataset.del)); atts = atts.filter(x => x.id !== d.dataset.del); paint(); toast('Hasil tes dihapus.'); } catch (x) { toast(x.message); } }, 'Hapus');
+  };
+}
+
+/* ---------- pembelian lynk.id (otomatis lewat webhook) ---------- */
+async function paintBuy() {
+  const [o, l, u] = await Promise.all([sb.from('lynk_orders').select('ref_id,email,name,phone,product,amount,status,created_at,granted_at,user_id').order('created_at', { ascending: false }).limit(500),
+    sb.from('lynk_logs').select('received_at,ok,note,ref_id').order('received_at', { ascending: false }).limit(30), loadUsers()]);
+  const orders = must(o), logs = l.data || [];
+  const pend = orders.filter(x => x.status === 'pending').length;
+  const rp = n => n == null ? '–' : 'Rp' + Number(n).toLocaleString('id-ID');
+  $('admBody').innerHTML = `<div class="stats"><div class="stat"><b>${orders.length}</b><span>pembelian tercatat</span></div><div class="stat"><b>${orders.length - pend}</b><span>akses sudah aktif</span></div><div class="stat"><b>${pend}</b><span>menunggu pembeli masuk</span></div></div>
+    <p class="small mute" style="margin:12px 0">Status <b>menunggu</b> berarti belum ada akun terverifikasi dengan email pembeli. Akses akan aktif otomatis saat pembeli mendaftar/masuk dengan email itu, atau Anda bisa memberikannya ke akun lain bila pembeli memakai email berbeda.</p>
+    <div class="tbl"><table class="stack"><thead><tr><th>Waktu</th><th>Pembeli</th><th>Produk</th><th class="n">Nominal</th><th>Status</th><th></th></tr></thead><tbody>${orders.map(x => `<tr>
+      <td class="small">${esc(fmtDate(x.created_at))}</td><td><b>${esc(x.name || '–')}</b><br><span class="small mute">${esc(x.email || '')}${x.phone ? ' · ' + esc(x.phone) : ''}</span></td>
+      <td class="small">${esc(x.product || '')}</td><td class="n">${rp(x.amount)}</td>
+      <td>${x.status === 'granted' ? '<b style="color:var(--ok)">Aktif</b>' : '<span style="color:var(--bad)">Menunggu</span>'}</td>
+      <td>${x.status === 'pending' ? `<button class="btn sm" data-assign="${esc(x.ref_id)}">Berikan ke akun…</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="mute">Belum ada pembelian dari lynk.id.</td></tr>'}</tbody></table></div>
+    <h3 style="margin:22px 0 8px;font-size:18px">Log webhook terakhir</h3>
+    <div class="tbl"><table class="stack"><thead><tr><th>Waktu</th><th>Hasil</th><th>Ref</th></tr></thead><tbody>${logs.map(g => `<tr><td class="small">${esc(fmtDate(g.received_at))}</td><td>${g.ok ? '' : '<b style="color:var(--bad)">Gagal: </b>'}${esc(g.note || '')}</td><td class="small">${esc(g.ref_id || '')}</td></tr>`).join('') || '<tr><td colspan="3" class="mute">Belum ada notifikasi masuk. Pastikan URL webhook sudah disimpan di dashboard lynk.id.</td></tr>'}</tbody></table></div>`;
+  $('admBody').onclick = e => {
+    const b = e.target.closest('[data-assign]'); if (!b) return;
+    const em = prompt('Email akun penerima akses (harus sudah terdaftar di web):'); if (!em) return;
+    const u = users.find(x => (x.email || '').toLowerCase() === em.trim().toLowerCase());
+    if (!u) return toast('Akun dengan email itu tidak ditemukan.');
+    ask('Berikan akses premium?', `Pesanan ini akan diberikan kepada ${u.full_name || u.email} (1 tahun).`, async () => { try { must(await sb.rpc('admin_assign_lynk_order', { p_ref: b.dataset.assign, uid: u.id })); toast('Akses diberikan.'); paintBuy(); } catch (x) { toast(x.message); } });
   };
 }
 
