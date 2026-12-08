@@ -131,6 +131,7 @@ function mergeBank(base, rows, bank) {
 }
 async function loadBanks() {
   const [rows, acc] = await Promise.all([API.questions(), API.access()]);
+  S.accessAll = acc;
   S.access = acc.filter(a => !a.expires_at || new Date(a.expires_at) > new Date());
   S.premium = S.profile?.role === 'admin' || S.access.some(a => a.product === 'SKD_PREMIUM');
   S.banks.SKD = mergeBank(window.SKD_BANK, rows, 'SKD');
@@ -300,11 +301,22 @@ document.addEventListener('submit', (e) => {
     catch (x) { toast(x.message); }
   });
 });
+const fmtDay = (d) => new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
 function premBox() {
-  const shop = SHOP(), a = (S.access || []).find(x => x.product === 'SKD_PREMIUM');
-  if (S.premium) return `<p class="msg ok">Akses Try Out aktif${a ? ` sejak ${esc(fmtDate(a.granted_at))}` : ' (admin)'}. Selamat berlatih!</p>`;
-  return `<h3>Buka akses Try Out</h3><p>Akses premium membuka <b>${TO_SETS().length} Try Out eksklusif</b>: soal khusus level HOTS yang <b>tidak ada di paket latihan gratis</b>, lengkap dengan pembahasan, dikerjakan dengan pengawasan seperti CAT. Beli sekali, berlaku seterusnya untuk akun Anda.</p>
-    <ol class="steps small"><li>Beli akses Try Out di ${shop ? `<a class="lnk" href="${esc(shop)}" target="_blank" rel="noopener">toko HidayatBelajar (lynk.id)</a>` : 'toko HidayatBelajar'}.</li><li>Anda akan menerima kode akses unik, misalnya <code>HB-ABCD-EFGH-JKLM</code>.</li><li>Masukkan kode di bawah. Satu kode hanya bisa dipakai oleh satu akun.</li></ol>
+  const C = window.APP_CONFIG || {}, shop = C.SHOP_URL, price = C.PRICE || 'Rp35.000', dur = C.DURATION || '1 tahun';
+  const a = (S.access || []).find(x => x.product === 'SKD_PREMIUM');
+  const old = (S.accessAll || []).find(x => x.product === 'SKD_PREMIUM');
+  const buy = shop ? `<a class="btn pri buy" href="${esc(shop)}" target="_blank" rel="noopener">Beli akses premium · ${esc(price)}</a>` : '';
+  if (S.premium) {
+    if (!a) return `<p class="msg ok">Akses Try Out aktif (admin). Selamat berlatih!</p>`;
+    const left = a.expires_at ? Math.ceil((new Date(a.expires_at) - Date.now()) / 864e5) : null;
+    return `<p class="msg ok">Premium aktif${a.expires_at ? ` sampai <b>${esc(fmtDay(a.expires_at))}</b> (${left} hari lagi)` : ''}. Selamat berlatih!</p>` +
+      (left !== null && left <= 30 ? `<p class="small" style="margin-top:10px">Masa aktif hampir habis. Kode baru akan menambah ${esc(dur)} dari tanggal berakhir.</p>${codeForm()}` : '');
+  }
+  return `<div class="pricebar"><div><h3>${old ? 'Masa aktif premium Anda telah berakhir' : 'Buka akses Try Out'}</h3>
+      <p>${old && old.expires_at ? `Akses premium berakhir pada ${esc(fmtDay(old.expires_at))}. ` : ''}Akses premium membuka <b>${TO_SETS().length} Try Out eksklusif</b>: soal khusus level HOTS yang <b>tidak ada di paket latihan gratis</b>, lengkap dengan pembahasan, dikerjakan dengan pengawasan seperti CAT.</p></div>
+      <div class="price"><b>${esc(price)}</b><span>untuk ${esc(dur)} akses</span>${buy}</div></div>
+    <ol class="steps small"><li>Beli akses premium di toko HidayatBelajar (lynk.id), lalu kirim bukti pembelian sesuai petunjuk yang Anda terima.</li><li>Anda akan menerima kode akses unik, misalnya <code>HB-ABCD-EFGH-JKLM</code>.</li><li>Masukkan kode di bawah. Satu kode hanya untuk satu akun dan berlaku ${esc(dur)} sejak dipakai.</li></ol>
     ${codeForm()}`;
 }
 async function paintTO() {

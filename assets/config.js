@@ -7,6 +7,9 @@ window.APP_CONFIG = {
   SITE_URL: 'https://syafrizalocean.github.io/web-skd/',
   /* halaman toko tempat membeli kode akses premium */
   SHOP_URL: 'https://lynk.id/hidayatsyafrizal',
+  /* harga & masa aktif premium yang ditampilkan di web (masa aktif sebenarnya diatur di database: 1 tahun) */
+  PRICE: 'Rp35.000',
+  DURATION: '1 tahun',
   /* jumlah set Try Out eksklusif (ditampilkan terkunci untuk akun non-premium) */
   TO_COUNT: 5
 };

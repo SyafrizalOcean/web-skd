@@ -94,13 +94,22 @@ begin
     insert into public.voucher_tries (user_id) values (auth.uid());
     return json_build_object('ok', false, 'error', 'Kode ini sudah dipakai oleh akun lain.');
   end if;
-  if v.used_by is null then
-    update public.vouchers set used_by = auth.uid(), used_at = now() where code = c;
+  if v.used_by = auth.uid() then
+    -- kode yang sama ditukar ulang oleh pemiliknya: tidak menambah masa aktif
+    return json_build_object('ok', true, 'product', v.product,
+      'expires_at', (select expires_at from public.entitlements where user_id = auth.uid() and product = v.product));
   end if;
-  insert into public.entitlements (user_id, product, source)
-    values (auth.uid(), v.product, public.fmt_voucher(c))
-    on conflict (user_id, product) do update set expires_at = null;
-  return json_build_object('ok', true, 'product', v.product);
+  update public.vouchers set used_by = auth.uid(), used_at = now() where code = c;
+  -- masa aktif 1 tahun; jika masih aktif, diperpanjang 1 tahun dari tanggal berakhir
+  insert into public.entitlements (user_id, product, source, granted_at, expires_at)
+    values (auth.uid(), v.product, public.fmt_voucher(c), now(), now() + interval '1 year')
+    on conflict (user_id, product) do update set
+      source = excluded.source,
+      expires_at = case when public.entitlements.expires_at is not null and public.entitlements.expires_at > now()
+                        then public.entitlements.expires_at + interval '1 year'
+                        else now() + interval '1 year' end;
+  return json_build_object('ok', true, 'product', v.product,
+    'expires_at', (select expires_at from public.entitlements where user_id = auth.uid() and product = v.product));
 end;
 $$;
 revoke execute on function public.redeem_voucher(text) from anon;
@@ -152,8 +161,8 @@ returns void language plpgsql security definer set search_path = public as $$
 begin
   if not public.is_admin() then raise exception 'Hanya admin'; end if;
   if on_off then
-    insert into public.entitlements (user_id, product, source) values (uid, p_product, 'admin')
-      on conflict (user_id, product) do update set expires_at = null;
+    insert into public.entitlements (user_id, product, source, expires_at) values (uid, p_product, 'admin', now() + interval '1 year')
+      on conflict (user_id, product) do update set expires_at = greatest(coalesce(public.entitlements.expires_at, now()), now()) + interval '1 year';
   else
     delete from public.entitlements where user_id = uid and product = p_product;
   end if;
@@ -168,3 +177,7 @@ update public.questions set premium = false where premium and paket between 1 an
 drop policy if exists "tes: simpan milik sendiri" on public.attempts;
 create policy "tes: simpan milik sendiri" on public.attempts
   for insert to authenticated with check (user_id = auth.uid() and public.is_active() and (kind <> 'TO' or public.has_premium()));
+
+-- ---------- Masa aktif premium 1 tahun ----------
+-- akses lama tanpa tanggal berakhir diberi masa aktif 1 tahun sejak diberikan
+update public.entitlements set expires_at = granted_at + interval '1 year' where expires_at is null;

@@ -18,8 +18,8 @@ document.querySelectorAll('#admTabs button').forEach(b => b.onclick = () => setT
 const must = ({ data, error, count }) => { if (error) throw error; return count ?? data; };
 
 async function loadUsers() {
-  const [u, e] = await Promise.all([sb.from('profiles').select('id,full_name,email,role,blocked,created_at').order('created_at', { ascending: false }).limit(2000), sb.from('entitlements').select('user_id,source')]);
-  users = must(u); const prem = new Map((e.data || []).map(x => [x.user_id, x.source]));
+  const [u, e] = await Promise.all([sb.from('profiles').select('id,full_name,email,role,blocked,created_at').order('created_at', { ascending: false }).limit(2000), sb.from('entitlements').select('user_id,source,expires_at')]);
+  users = must(u); const prem = new Map((e.data || []).filter(x => !x.expires_at || new Date(x.expires_at) > new Date()).map(x => [x.user_id, x.source + (x.expires_at ? ' · sampai ' + new Date(x.expires_at).toLocaleDateString('id-ID') : '')]));
   users.forEach(x => x.prem = prem.get(x.id));
 }
 async function loadAtt() { atts = must(await sb.from('attempts').select('id,user_id,kind,title,score,max_score,passed,duration_sec,ai_feedback,detail,created_at,profiles(full_name,email)').order('created_at', { ascending: false }).limit(1000)); }
@@ -56,7 +56,7 @@ async function paintUsers() {
   $('uSearch').oninput = paint; paint();
   $('uBody').onclick = e => {
     const r = e.target.closest('[data-role]'), b = e.target.closest('[data-block]'), pm = e.target.closest('[data-prem]');
-    if (pm) { const u = users.find(x => x.id === pm.dataset.prem), to = !u.prem; ask(to ? 'Beri akses premium?' : 'Cabut akses premium?', `${u.full_name || u.email} ${to ? 'akan bisa membuka Paket 3–10 dan Mode Try Out tanpa kode.' : 'tidak bisa lagi membuka konten premium.'}`, async () => { try { must(await sb.rpc('admin_set_premium', { uid: u.id, on_off: to })); toast('Akses diperbarui.'); paintUsers(); } catch (x) { toast(x.message); } }); }
+    if (pm) { const u = users.find(x => x.id === pm.dataset.prem), to = !u.prem; ask(to ? 'Beri akses premium?' : 'Cabut akses premium?', `${u.full_name || u.email} ${to ? 'akan mendapat akses premium Try Out selama 1 tahun tanpa kode.' : 'tidak bisa lagi membuka konten premium.'}`, async () => { try { must(await sb.rpc('admin_set_premium', { uid: u.id, on_off: to })); toast('Akses diperbarui.'); paintUsers(); } catch (x) { toast(x.message); } }); }
     if (r) { const u = users.find(x => x.id === r.dataset.role), to = u.role === 'admin' ? 'user' : 'admin'; ask(to === 'admin' ? 'Jadikan admin?' : 'Cabut akses admin?', `${u.full_name || u.email} ${to === 'admin' ? 'akan bisa melihat semua data pengguna dan mengubah bank soal.' : 'akan kembali menjadi peserta biasa.'}`, async () => { try { must(await sb.rpc('admin_set_role', { uid: u.id, new_role: to })); toast('Peran diperbarui.'); paintUsers(); } catch (x) { toast(x.message); } }); }
     if (b) { const u = users.find(x => x.id === b.dataset.block), to = !u.blocked; ask(to ? 'Blokir pengguna?' : 'Aktifkan pengguna?', to ? `${u.full_name || u.email} tidak akan bisa masuk ke aplikasi.` : `${u.full_name || u.email} akan bisa masuk kembali.`, async () => { try { must(await sb.rpc('admin_set_blocked', { uid: u.id, is_blocked: to })); toast(to ? 'Pengguna diblokir.' : 'Pengguna diaktifkan.'); paintUsers(); } catch (x) { toast(x.message); } }); }
   };
@@ -121,7 +121,7 @@ async function paintV() {
   };
   ['vSearch', 'vSt', 'vB'].forEach(id => $(id).oninput = paint); paint();
   const site = (window.APP_CONFIG?.SITE_URL || location.href.split('#')[0]).replace(/#.*$/, '');
-  const msg = (code, name) => `Halo${name ? ' ' + name : ''}, terima kasih sudah membeli akses Try Out HidayatBelajar SKD.\n\nKode akses Anda: ${code}\n\nCara memakai:\n1. Buka ${site}\n2. Daftar atau masuk dengan email Anda\n3. Buka menu Try Out SKD, masukkan kode, lalu klik Pakai kode\n\nKode hanya bisa dipakai untuk 1 akun. Jangan bagikan kode ini ke orang lain. Selamat berlatih!`;
+  const msg = (code, name) => `Halo${name ? ' ' + name : ''}, terima kasih sudah membeli akses premium HidayatBelajar SKD (berlaku 1 tahun sejak kode dipakai).\n\nKode akses Anda: ${code}\n\nCara memakai:\n1. Buka ${site}\n2. Daftar atau masuk dengan email Anda\n3. Buka menu Try Out SKD, masukkan kode, lalu klik Pakai kode\n\nKode hanya bisa dipakai untuk 1 akun. Jangan bagikan kode ini ke orang lain. Selamat berlatih!`;
   const waNum = n => { n = (n || '').replace(/\D/g, ''); return n.startsWith('0') ? '62' + n.slice(1) : n; };
   const copy = t => navigator.clipboard.writeText(t).then(() => toast('Disalin.'), () => toast('Gagal menyalin.'));
   $('vCopy').onclick = () => copy(shown.map(v => fmt(v.code)).join('\n'));
