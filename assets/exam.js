@@ -4,6 +4,7 @@ const { $, esc, shuffle, fmtTime, toast, md, ask, API, S, show, setHash } = APP;
 const FULL = { TWK: { pg: 65, max: 150, n: 30 }, TIU: { pg: 80, max: 175, n: 35 }, TKP: { pg: 166, max: 225, n: 45 } };
 const NAME = { TWK: 'Tes Wawasan Kebangsaan', TIU: 'Tes Intelegensia Umum', TKP: 'Tes Karakteristik Pribadi', Verbal: 'Kemampuan verbal', Numerik: 'Kemampuan numerik', Logika: 'Penalaran logis', Spasial: 'Kemampuan spasial' };
 const L = 'ABCDE';
+const AI_KINDS = ['DRAW']; // jenis tes yang mendapat analisis AI
 let X = null, tick = null;
 
 const txt = (q, v) => q.src === 'db' ? esc(v) : v; // teks dari database selalu di-escape
@@ -255,15 +256,19 @@ const RESULT = (() => {
     requestAnimationFrame(() => requestAnimationFrame(() => { for (const f of $('rRows').querySelectorAll('.fill')) f.style.width = f.dataset.w + '%'; }));
     $('rRevWrap').classList.toggle('hide', !r.review);
     if (r.review) paintReview();
+    // Analisis AI hanya untuk psikotes menggambar; tes lain cukup nilai + pembahasan
+    const useAI = !!(R.ai && AI_KINDS.includes(R.ai.kind));
+    document.querySelector('#vResult section.ai').classList.toggle('hide', !useAI);
     $('aiOut').innerHTML = ''; $('aiBtn').classList.add('hide');
     setHash('hasil'); show('vResult');
-    save().then(() => runAI());
+    save().then(() => { if (useAI) runAI(); });
   }
   async function save() {
     try { R.id = await API.saveAttempt(R.attempt); }
     catch (e) { console.warn(e); toast('Hasil tidak tersimpan ke server: ' + e.message); }
   }
   async function runAI() {
+    if (!(R.ai && AI_KINDS.includes(R.ai.kind))) return;
     const out = $('aiOut'), btn = $('aiBtn');
     btn.classList.add('hide');
     // Progres perkiraan: AI tidak mengirim progres asli, jadi persentase naik mendekati 95% lalu 100% saat jawaban tiba
