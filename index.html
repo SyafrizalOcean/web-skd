@@ -37,6 +37,8 @@
     <a href="#latihan" data-v="vLatihan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01"/></svg><span>Latihan SKD</span></a>
     <a href="#psikotes" data-v="vPsi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a2 2 0 0 0-3-1zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/></svg><span>Psikotes</span></a>
     <a href="#riwayat" data-v="vHist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2"/></svg><span>Riwayat</span></a>
+    <p class="grp">Try Out</p>
+    <a href="#tryout" data-v="vTO"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Try Out SKD</span><i class="navtag" id="navToTag">Premium</i></a>
     <p class="grp">Akun</p>
     <a href="#admin" data-v="vAdmin" id="navAdmin" class="hide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg><span>Admin</span></a>
     <a href="#akun" data-v="vAcc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>Akun saya</span></a>
@@ -54,7 +56,7 @@
         <h1>Latihan SKD CPNS bersama <b>HidayatBelajar</b></h1>
         <p>Berlatih seperti ujian sebenarnya, lalu dapatkan analisis kekuatan dan kelemahan Anda dari AI.</p>
         <ul class="feat">
-          <li>3 paket SKD tetap + paket acak yang selalu berbeda (300+ soal)</li>
+          <li>10 paket SKD gratis + paket acak (1.100+ soal)</li><li>Try Out berpengawasan seperti CAT</li>
           <li>Materi belajar TWK, TIU, TKP per topik</li>
           <li>Penilaian sistem CAT dan ambang batas formasi umum</li>
           <li>Psikotes kognitif, Kraepelin, kepribadian, dan menggambar</li>
@@ -95,7 +97,7 @@
 <main id="vHome" class="wrap hide">
   <section class="hero">
     <div><h1 id="hello">Selamat datang</h1><p>Belajar dari dasar, berlatih dengan paket soal bergaya CAT, lalu evaluasi hasilnya bersama analisis AI.</p></div>
-    <div class="facts"><div><b id="cntAll">330+</b>soal SKD</div><div><b>4</b>paket</div><div><b>24</b>topik materi</div></div>
+    <div class="facts"><div><b id="cntAll">1.100+</b>soal SKD</div><div><b id="cntPaket">10</b>paket</div><div><b>24</b>topik materi</div></div>
   </section>
   <section class="next card" id="nextStep"></section>
   <section class="sec" id="homeStats"></section>
@@ -117,10 +119,6 @@
     <div class="paketbar"><span class="small"><b>Pilih paket soal</b></span>
       <div class="seg" id="paketSel" role="group" aria-label="Pilih paket soal"></div>
       <span class="small mute" id="paketInfo"></span></div>
-    <button class="mode tocard" data-start="TO" id="toCard">
-      <div><span class="tag gold">Premium</span><h3 style="margin-top:8px">Mode Try Out</h3><p>Simulasi 110 soal dengan pengawasan seperti CAT: wajib layar penuh, pindah tab atau keluar layar penuh dicatat sebagai pelanggaran, dan tes dikumpulkan otomatis pada pelanggaran ke-3.</p><div class="meta">110 soal · 100 menit · paket sesuai pilihan di atas</div></div>
-      <svg viewBox="0 0 24 24" aria-hidden="true" class="toico"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
-    </button>
     <div class="cards">
       <button class="mode big" data-start="SKD-ALL">
         <div><h3>Simulasi SKD lengkap</h3><p style="margin-top:8px">TWK, TIU, lalu TKP berurutan seperti ujian CAT. Nilai dibandingkan dengan ambang batas resmi formasi umum.</p><div class="meta">110 soal · 100 menit</div></div>
@@ -264,6 +262,24 @@
   <div id="histList"></div>
 </main>
 
+<!-- ============ TRY OUT ============ -->
+<main id="vTO" class="wrap hide">
+  <section>
+    <h1 class="ptitle">Try Out SKD</h1>
+    <p>Simulasi 110 soal dalam 100 menit dengan pengawasan seperti ujian CAT sungguhan. Cocok sebagai ujian terakhir sebelum hari H.</p>
+    <div class="card toacc" id="toAcc"></div>
+    <div class="card torules"><h3>Aturan Try Out</h3><ul>
+      <li>Tes berjalan dalam <b>layar penuh</b>. Tidak ada mode belajar, pembahasan muncul setelah selesai.</li>
+      <li>Pindah tab, membuka aplikasi lain, atau keluar dari layar penuh dicatat sebagai <b>pelanggaran</b>.</li>
+      <li>Pada <b>pelanggaran ke-3</b>, tes otomatis dikumpulkan dengan jawaban yang sudah ada.</li>
+      <li>Salin teks dan klik kanan dinonaktifkan. Matikan notifikasi dan pastikan koneksi stabil.</li></ul></div>
+    <h2 class="h2">Pilih Try Out</h2>
+    <div class="tolist" id="toList"></div>
+    <h2 class="h2">Riwayat Try Out Anda</h2>
+    <div id="toHist"></div>
+  </section>
+</main>
+
 <!-- ============ AKUN ============ -->
 <main id="vAcc" class="wrap hide">
   <h1 style="font-size:clamp(28px,4vw,40px);margin-bottom:16px">Akun saya</h1>
@@ -273,8 +289,7 @@
     <div class="card"><h3 style="font-size:20px;margin-bottom:12px">Ganti kata sandi</h3>
       <form id="f_pass" style="display:grid;gap:10px"><label class="f">Kata sandi baru<input class="i" id="accP1" type="password" autocomplete="new-password" minlength="8" required></label><label class="f">Ulangi kata sandi baru<input class="i" id="accP2" type="password" autocomplete="new-password" minlength="8" required></label><p class="msg hide" id="accMsg"></p><button class="btn" id="accPassBtn">Ganti kata sandi</button></form></div>
   </div>
-  <div class="card prem" style="margin-top:18px"><h3 style="font-size:20px;margin-bottom:10px">Akses premium</h3><div id="premState"></div>
-    <form id="f_code" class="row" style="margin-top:12px;align-items:end"><label class="f" style="flex:1 1 240px">Kode akses<input class="i" id="accCode" placeholder="HB-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" required></label><button class="btn pri" id="accCodeBtn">Pakai kode</button></form></div>
+  <div class="card prem" style="margin-top:18px"><div id="premState"></div></div>
   <button class="btn" id="logout" style="margin-top:18px">Keluar dari akun</button>
 </main>
 

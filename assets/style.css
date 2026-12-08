@@ -480,3 +480,22 @@ body.proctor #vExam{-webkit-user-select:none;user-select:none;-webkit-touch-call
 body.proctor{background:var(--bg)}
 #pDlg .card{border-top:5px solid var(--bad)}
 @media (max-width:560px){.mode.tocard .toico{display:none}}
+
+/* ---------- Halaman Try Out ---------- */
+.h2{font-size:22px;font-weight:800;margin:28px 0 12px}
+.navtag{margin-left:auto;font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;background:var(--hi);color:#0b1f3d;padding:2px 7px;border-radius:999px}
+.card.toacc{margin-top:18px;border-left:4px solid var(--hi)}
+.card.toacc.on{border-left-color:var(--ok)}
+.card.toacc h3,.card.torules h3{font-size:19px;margin-bottom:8px}
+.card.torules{margin-top:14px}
+.card.torules ul,.steps{padding-left:20px;display:grid;gap:6px;margin-top:6px}
+.steps{margin:10px 0 0}
+.steps code,.toacc code{font-family:ui-monospace,Menlo,monospace;font-weight:700}
+.tolist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.tobtn{position:relative;text-align:left;background:var(--paper);border:2px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:2px;color:var(--ink);transition:border-color .15s,transform .15s}
+.tobtn:hover{border-color:var(--acc);transform:translateY(-2px)}
+.tobtn b{font-size:30px;font-weight:800;color:var(--acc);line-height:1.1}
+.tobtn span{font-weight:700}
+.tobtn small{color:var(--mute)}
+.tobtn.dim{opacity:.6}
+.tobtn .lk{position:absolute;top:12px;right:12px;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--mute)}

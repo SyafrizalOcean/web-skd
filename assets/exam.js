@@ -193,12 +193,12 @@ function startSKD(sec, learn, shuf, paket = '1') {
 /* Try Out: simulasi lengkap dengan pengawasan (premium) */
 function startTO(paket = '1') {
   const fs = PROC.canFs();
-  ask('Mulai Try Out?', `110 soal, 100 menit, ${PNAME(paket)}. ${fs ? 'Tes berjalan dalam layar penuh. ' : ''}Pindah tab, membuka aplikasi lain${fs ? ', atau keluar dari layar penuh' : ''} dicatat sebagai pelanggaran. Pada pelanggaran ke-3, tes otomatis dikumpulkan. Salin teks dan klik kanan dinonaktifkan. Pastikan koneksi stabil dan notifikasi dimatikan.`, () => {
+  ask('Mulai Try Out?', `${paket === 'A' ? 'Try Out Acak' : 'Try Out ' + paket}: 110 soal, 100 menit. ${fs ? 'Tes berjalan dalam layar penuh. ' : ''}Pindah tab, membuka aplikasi lain${fs ? ', atau keluar dari layar penuh' : ''} dicatat sebagai pelanggaran. Pada pelanggaran ke-3, tes otomatis dikumpulkan. Salin teks dan klik kanan dinonaktifkan. Pastikan koneksi stabil dan notifikasi dimatikan.`, () => {
     if (fs) PROC.enterFs();
     X0 = { sec: 'ALL', learn: false, shuf: true, paket, to: true };
     const sections = ['TWK', 'TIU', 'TKP'];
     const items = wrap(sections.flatMap(k => shuffle(paketQs(paket, k))), true);
-    run({ mode: 'SKD', kind: 'TO', title: 'Try Out SKD · ' + PNAME(paket), sections, items, learn: false, proctor: true, timeSec: 100 * 60 });
+    run({ mode: 'SKD', kind: 'TO', title: paket === 'A' ? 'Try Out Acak' : 'Try Out ' + paket, sections, items, learn: false, proctor: true, timeSec: 100 * 60 });
   }, 'Mulai Try Out');
 }
 /* latihan 10 soal per topik materi (mode belajar) */

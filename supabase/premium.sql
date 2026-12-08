@@ -161,3 +161,10 @@ end; $$;
 revoke execute on function public.admin_voucher_note(text, text) from anon;
 revoke execute on function public.admin_revoke_voucher(text) from anon;
 revoke execute on function public.admin_set_premium(uuid, boolean, text) from anon;
+
+-- ---------- Paket 1–10 gratis; hanya Try Out yang premium ----------
+update public.questions set premium = false where premium and paket between 1 and 10;
+-- hasil Try Out hanya bisa disimpan oleh akun yang punya akses
+drop policy if exists "tes: simpan milik sendiri" on public.attempts;
+create policy "tes: simpan milik sendiri" on public.attempts
+  for insert to authenticated with check (user_id = auth.uid() and public.is_active() and (kind <> 'TO' or public.has_premium()));

@@ -94,8 +94,13 @@ async function paintV() {
   const fmt = c => 'HB-' + c.slice(2, 6) + '-' + c.slice(6, 10) + '-' + c.slice(10, 14);
   const used = list.filter(v => v.used_by).length, free = list.filter(v => !v.used_by && !v.revoked).length;
   const batches = [...new Set(list.map(v => v.batch).filter(Boolean))];
-  $('admBody').innerHTML = `<div class="card" style="margin-bottom:16px"><h3 style="font-size:19px;margin-bottom:6px">Buat kode baru</h3>
-      <p class="small mute">Setiap kode unik, sekali pakai, dan langsung terkunci ke akun pertama yang menukarkannya. Kirim satu kode untuk satu pembeli.</p>
+  $('admBody').innerHTML = `<div class="card sendcard" style="margin-bottom:16px"><h3 style="font-size:19px;margin-bottom:6px">Kirim kode ke pembeli</h3>
+      <p class="small mute">Ada pesanan baru di lynk.id? Isi nama pembeli, lalu salin pesan atau langsung kirim lewat WhatsApp. Kode yang diambil otomatis diberi catatan nama pembeli agar tidak terkirim dua kali.</p>
+      <form id="vSend" class="row" style="margin-top:12px;align-items:end"><label class="f" style="flex:1 1 220px">Nama / email pembeli<input class="i" id="vBuyer" placeholder="mis. Budi · budi@gmail.com" maxlength="80" required></label>
+      <label class="f" style="flex:0 1 190px">No. WhatsApp (opsional)<input class="i" id="vWa" placeholder="08xxxxxxxxxx" inputmode="tel" maxlength="20"></label><button class="btn pri" id="vSendBtn">Ambil kode</button></form>
+      <div id="vMsg"></div></div>
+    <div class="card" style="margin-bottom:16px"><h3 style="font-size:19px;margin-bottom:6px">Buat kode baru</h3>
+      <p class="small mute">Untuk menyiapkan stok kode sekaligus. Setiap kode unik, sekali pakai, dan langsung terkunci ke akun pertama yang menukarkannya. Kirim satu kode untuk satu pembeli.</p>
       <form id="vGen" class="row" style="margin-top:12px;align-items:end"><label class="f" style="flex:0 1 120px">Jumlah<input class="i" id="vN" type="number" min="1" max="500" value="10" required></label>
       <label class="f" style="flex:1 1 200px">Label batch (opsional)<input class="i" id="vBatch" placeholder="mis. lynk-des-2026" maxlength="40"></label><button class="btn pri" id="vGo">Buat kode</button></form>
       <div id="vNew"></div></div>
@@ -112,9 +117,12 @@ async function paintV() {
       <td>${esc(v.batch || '–')}${v.note ? `<br><span class="small mute">${esc(v.note)}</span>` : ''}</td>
       <td>${v.revoked ? '<span style="color:var(--bad)">Dicabut</span>' : u ? `<b>Dipakai</b><br><span class="small mute">${esc(u.full_name || u.email)} · ${esc(fmtDate(v.used_at))}</span>` : 'Belum dipakai'}</td>
       <td class="small">${esc(fmtDate(v.created_at))}</td>
-      <td><div class="row"><button class="btn sm" data-cp="${v.code}">Salin</button><button class="btn sm" data-nt="${v.code}">Catatan</button>${v.revoked ? '' : `<button class="btn sm" data-rv="${v.code}">Cabut</button>`}</div></td></tr>`; }).join('') || '<tr><td colspan="5" class="mute">Belum ada kode.</td></tr>';
+      <td><div class="row"><button class="btn sm" data-cp="${v.code}">Salin</button>${v.used_by || v.revoked ? '' : `<button class="btn sm" data-msg="${v.code}">Salin pesan</button>`}<button class="btn sm" data-nt="${v.code}">Catatan</button>${v.revoked ? '' : `<button class="btn sm" data-rv="${v.code}">Cabut</button>`}</div></td></tr>`; }).join('') || '<tr><td colspan="5" class="mute">Belum ada kode.</td></tr>';
   };
   ['vSearch', 'vSt', 'vB'].forEach(id => $(id).oninput = paint); paint();
+  const site = (window.APP_CONFIG?.SITE_URL || location.href.split('#')[0]).replace(/#.*$/, '');
+  const msg = (code, name) => `Halo${name ? ' ' + name : ''}, terima kasih sudah membeli akses Try Out HidayatBelajar SKD.\n\nKode akses Anda: ${code}\n\nCara memakai:\n1. Buka ${site}\n2. Daftar atau masuk dengan email Anda\n3. Buka menu Try Out SKD, masukkan kode, lalu klik Pakai kode\n\nKode hanya bisa dipakai untuk 1 akun. Jangan bagikan kode ini ke orang lain. Selamat berlatih!`;
+  const waNum = n => { n = (n || '').replace(/\D/g, ''); return n.startsWith('0') ? '62' + n.slice(1) : n; };
   const copy = t => navigator.clipboard.writeText(t).then(() => toast('Disalin.'), () => toast('Gagal menyalin.'));
   $('vCopy').onclick = () => copy(shown.map(v => fmt(v.code)).join('\n'));
   $('vCsv').onclick = () => {
@@ -122,6 +130,20 @@ async function paintV() {
     const csv = ['kode,batch,catatan,status,dipakai_oleh,dipakai_pada,dibuat'].concat(shown.map(v => [fmt(v.code), v.batch, v.note, { free: 'belum dipakai', used: 'dipakai', rev: 'dicabut' }[status(v)], who.get(v.used_by)?.email, v.used_at, v.created_at].map(q).join(','))).join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' })); a.download = 'kode-akses-hidayatbelajar.csv'; a.click();
   };
+  $('vSend').onsubmit = e => { e.preventDefault(); withBtn($('vSendBtn'), async () => {
+    const name = $('vBuyer').value.trim(), wa = waNum($('vWa').value);
+    let v = [...list].reverse().find(x => !x.used_by && !x.revoked && !x.note);
+    try {
+      if (!v) { const c = must(await sb.rpc('admin_generate_vouchers', { n: 1, p_batch: 'otomatis' })); v = { code: c[0].replace(/-/g, '') }; }
+      must(await sb.rpc('admin_voucher_note', { p_code: v.code, p_note: name + (wa ? ' · ' + wa : '') + ' · dikirim ' + new Date().toLocaleDateString('id-ID') }));
+      const text = msg(fmt(v.code), name.split(/[ ·@]/)[0]);
+      await paintV();
+      $('vMsg').innerHTML = `<p class="msg ok" style="margin-top:12px">Kode <code>${fmt(v.code)}</code> disiapkan untuk ${esc(name)}.</p><textarea class="i" readonly rows="9" id="vMsgT" style="margin-top:8px">${esc(text)}</textarea>
+        <div class="row" style="margin-top:8px"><button class="btn sm pri" id="vMsgCp">Salin pesan</button><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(text)}">Kirim lewat WhatsApp</a><button class="btn sm" id="vCodeCp">Salin kode saja</button></div>`;
+      $('vMsgCp').onclick = () => copy(text); $('vCodeCp').onclick = () => copy(fmt(v.code));
+      $('vBuyer').value = ''; $('vWa').value = '';
+    } catch (x) { toast(x.message); }
+  }); };
   $('vGen').onsubmit = e => { e.preventDefault(); withBtn($('vGo'), async () => {
     try {
       const codes = must(await sb.rpc('admin_generate_vouchers', { n: +$('vN').value, p_batch: $('vBatch').value.trim() || null }));
@@ -134,6 +156,7 @@ async function paintV() {
   $('vBody').onclick = e => {
     const c = e.target.closest('[data-cp]'), n = e.target.closest('[data-nt]'), r = e.target.closest('[data-rv]');
     if (c) copy(fmt(c.dataset.cp));
+    const mg = e.target.closest('[data-msg]'); if (mg) { const v = list.find(x => x.code === mg.dataset.msg); copy(msg(fmt(v.code), (v.note || '').split(/[ ·@]/)[0])); }
     if (n) { const v = list.find(x => x.code === n.dataset.nt); const t = prompt('Catatan untuk ' + fmt(v.code) + ' (mis. nama/email pembeli):', v.note || ''); if (t === null) return;
       sb.rpc('admin_voucher_note', { p_code: v.code, p_note: t.trim() }).then(({ error }) => { if (error) return toast(error.message); v.note = t.trim(); paint(); toast('Catatan disimpan.'); }); }
     if (r) ask('Cabut kode ini?', 'Kode tidak bisa dipakai lagi. Jika sudah dipakai, akses premium akun tersebut juga dicabut.', async () => { try { must(await sb.rpc('admin_revoke_voucher', { p_code: r.dataset.rv })); toast('Kode dicabut.'); paintV(); } catch (x) { toast(x.message); } }, 'Cabut');
