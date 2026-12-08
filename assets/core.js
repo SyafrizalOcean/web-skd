@@ -104,9 +104,15 @@ const API = {
   },
   async questions() {
     if (!ONLINE) return [];
-    const { data, error } = await sb.from('questions').select('*');
-    if (error) { console.warn(error); return []; }
-    return data;
+    // Supabase membatasi 1.000 baris per permintaan, jadi ambil bertahap sampai habis
+    const all = [], step = 1000;
+    for (let from = 0; ; from += step) {
+      const { data, error } = await sb.from('questions').select('*').order('id').range(from, from + step - 1);
+      if (error) { console.warn(error); break; }
+      all.push(...data);
+      if (data.length < step) break;
+    }
+    return all;
   }
 };
 
