@@ -8,12 +8,26 @@ let X = null, tick = null;
 
 const txt = (q, v) => q.src === 'db' ? esc(v) : v; // teks dari database selalu di-escape
 
+// acak urutan pilihan jawaban (seperti CAT); map[i] = indeks pilihan asli
+function wrap(qs, shuf) { return qs.map(q => ({ q, map: shuf ? shuffle([0, 1, 2, 3, 4].slice(0, q.o.length)) : q.o.map((_, i) => i) })); }
 function build(bank, sections, shuf) {
   let qs = [];
   for (const k of sections) { const g = bank.filter(q => q.k === k && q.active !== false); qs = qs.concat(shuf ? shuffle(g) : g); }
-  // acak urutan pilihan jawaban (seperti CAT); map[i] = indeks pilihan asli
-  return qs.map(q => ({ q, map: shuf ? shuffle([0, 1, 2, 3, 4].slice(0, q.o.length)) : q.o.map((_, i) => i) }));
+  return wrap(qs, shuf);
 }
+/* soal untuk satu bagian dalam paket tertentu: '1' | '2' | '3' | 'A' (acak) */
+const SEED = { 2: 2002, 3: 3003 };
+function paketQs(paket, k) {
+  const pool = APP.S.banks.SKD.filter(q => q.k === k && q.active !== false);
+  if (paket === 'A') {
+    if (k === 'TIU') return [...shuffle(pool).slice(0, 17), ...GEN.make(Object.keys(GEN.GROUPS), 18)];
+    return shuffle(pool).slice(0, FULL[k].n);
+  }
+  const p = +paket; let qs = pool.filter(q => q.p === p);
+  if (k === 'TIU' && p > 1) qs = qs.concat(GEN.paketTIU(SEED[p]));
+  return qs;
+}
+const PNAME = (p) => p === 'A' ? 'Paket Acak' : 'Paket ' + p;
 function run(cfg) {
   if (!cfg.items.length) { toast('Belum ada soal aktif untuk tes ini.'); return; }
   X = { ...cfg, ans: cfg.items.map(() => null), flag: cfg.items.map(() => false), i: 0, left: cfg.timeSec, t0: Date.now() };
@@ -87,6 +101,7 @@ function finish(timeout) {
   clearInterval(tick); S.busy = null;
   const dur = Math.round((Date.now() - X.t0) / 1000);
   if (X.mode === 'SKD') return finishSKD(timeout, dur);
+  if (X.mode === 'TOPIK') return finishTopic(timeout, dur);
   return finishKOG(timeout, dur);
 }
 function finishSKD(timeout, dur) {
@@ -103,8 +118,8 @@ function finishSKD(timeout, dur) {
     total: tot, totalSub: `dari ${max} poin`, rows,
     note: full ? 'Garis kuning adalah ambang batas resmi formasi umum' + (ks.length === 3 ? ': TWK 65, TIU 80, TKP 166.' : ` untuk ${ks[0]}: ${out[ks[0]].pg}.`) : 'Garis kuning adalah ambang batas yang disesuaikan proporsional ke jumlah soal (dari TWK 65/150, TIU 80/175, TKP 166/225).',
     review: { items: X.items, ans: X.ans, flag: X.flag },
-    again: () => startSKD(X0.sec, X0.learn, X0.shuf),
-    attempt: { kind: X.kind, title: X.title, score: tot, max_score: max, passed: pass, duration_sec: dur, detail: { subtes: summary.subtes, per_materi: summary.per_materi, jawaban: X.items.map((t, i) => [t.q.id, X.ans[i]]) } },
+    again: () => startSKD(X0.sec, X0.learn, X0.shuf, X0.paket),
+    attempt: { kind: X.kind, title: X.title, score: tot, max_score: max, passed: pass, duration_sec: dur, detail: { paket: X0.paket, subtes: summary.subtes, per_materi: summary.per_materi, jawaban: X.items.map((t, i) => [t.q.id, X.ans[i]]) } },
     ai: { kind: 'SKD', summary }
   });
 }
@@ -127,11 +142,38 @@ function finishKOG(timeout, dur) {
 
 /* ---------- mulai ---------- */
 let X0 = {};
-function startSKD(sec, learn, shuf) {
-  X0 = { sec, learn, shuf };
+function startSKD(sec, learn, shuf, paket = '1') {
+  X0 = { sec, learn, shuf, paket };
   const sections = sec === 'ALL' ? ['TWK', 'TIU', 'TKP'] : [sec];
-  const items = build(APP.S.banks.SKD, sections, shuf);
-  run({ mode: 'SKD', kind: 'SKD-' + sec, title: sec === 'ALL' ? 'Simulasi SKD lengkap' : NAME[sec], sections, items, learn, timeSec: Math.round(items.length * 100 * 60 / 110) });
+  const qs = sections.flatMap(k => { const g = paketQs(paket, k); return shuf ? shuffle(g) : g; });
+  const items = wrap(qs, shuf);
+  run({ mode: 'SKD', kind: 'SKD-' + sec, title: (sec === 'ALL' ? 'Simulasi SKD lengkap' : NAME[sec]) + ' · ' + PNAME(paket), sections, items, learn, timeSec: Math.round(items.length * 100 * 60 / 110) });
+}
+/* latihan 10 soal per topik materi (mode belajar) */
+function startTopic(sec, tags, judul) {
+  X0 = { sec, tags, judul };
+  const genTags = tags.filter(t => GEN.GROUPS[t]);
+  const hand = shuffle(APP.S.banks.SKD.filter(q => q.k === sec && q.active !== false && tags.includes(q.t)));
+  const qs = genTags.length ? [...hand.slice(0, 4), ...GEN.make(genTags, 10 - Math.min(4, hand.length))] : hand.slice(0, 10);
+  run({ mode: 'TOPIK', kind: 'TOPIK', title: 'Latihan materi: ' + judul, sections: [sec], items: wrap(shuffle(qs), true), learn: true, timeSec: 0 });
+}
+function finishTopic(timeout, dur) {
+  const sec = X.sections[0], tk = sec === 'TKP', g = {};
+  X.items.forEach((t, i) => { const q = t.q, a = X.ans[i], x = (g[q.t || sec] ||= { n: 0, ok: 0, pt: 0 }); x.n++; if (a === null) return; if (tk) { x.pt += q.s[a]; if (q.s[a] === 5) x.ok++; } else if (a === q.a) x.ok++; });
+  const n = X.items.length, V = Object.values(g), ok = V.reduce((s, x) => s + x.ok, 0), pts = V.reduce((s, x) => s + x.pt, 0);
+  const pct = tk ? Math.round(pts / (n * 5) * 100) : Math.round(ok / n * 100);
+  const rows = Object.entries(g).map(([t, x]) => { const v = tk ? Math.round(x.pt / (x.n * 5) * 100) : Math.round(x.ok / x.n * 100); return { name: t, sub: tk ? `rata-rata ${(x.pt / x.n).toFixed(1).replace('.', ',')} poin` : `${x.ok} dari ${x.n} benar`, v, max: 100, unit: '%', pass: v >= (tk ? 74 : 60), note: v >= 80 ? 'Menguasai' : v >= 60 ? 'Cukup' : 'Perlu belajar lagi' }; });
+  const summary = { tes: X.title + ' (latihan 10 soal, mode belajar)', bagian: sec, benar_atau_terbaik: ok, jumlah_soal: n, persen: pct, per_materi: Object.fromEntries(Object.entries(g).map(([t, x]) => [t, tk ? `rata-rata ${(x.pt / x.n).toFixed(1)} poin dari 5` : `${x.ok}/${x.n}`])) };
+  RESULT.open({
+    kind: 'TOPIK', title: pct >= 80 ? 'Topik ini sudah Anda kuasai' : pct >= 60 ? 'Cukup menguasai topik ini' : 'Topik ini perlu dipelajari lagi',
+    sub: 'Hasil latihan materi ' + X0.judul + '. Baca lagi pembahasan soal yang salah, lalu ulangi dengan soal berbeda.',
+    total: pct + '%', totalSub: tk ? `${pts} dari ${n * 5} poin` : `${ok} dari ${n} benar`, rows,
+    note: tk ? 'Garis kuning menandai 60%. Untuk lolos TKP, targetkan rata-rata minimal 3,7 poin per soal (74%).' : 'Garis kuning menandai 60%.',
+    review: { items: X.items, ans: X.ans, flag: X.flag },
+    again: () => startTopic(X0.sec, X0.tags, X0.judul),
+    attempt: { kind: 'TOPIK', title: X.title, score: tk ? pts : ok, max_score: tk ? n * 5 : n, passed: null, duration_sec: dur, detail: { bagian: sec, per_materi: summary.per_materi } },
+    ai: { kind: 'SKD', summary }
+  });
 }
 function startKOG(learn, shuf) {
   X0 = { learn, shuf };
@@ -204,5 +246,5 @@ const RESULT = (() => {
   return { open };
 })();
 
-return { startSKD, startKOG, RESULT };
+return { startSKD, startKOG, startTopic, RESULT };
 })();

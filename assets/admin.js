@@ -97,7 +97,7 @@ async function paintQ() {
     const s = qFilter.s.toLowerCase(), f = list.filter(q => (!qFilter.k || q.k === qFilter.k) && (!s || (q.q || '').toLowerCase().includes(s)));
     const cnt = SECS[bank].map(k => `${k} ${list.filter(q => q.k === k && q.active !== false).length}`).join(' · ');
     $('qInfo').textContent = `Soal aktif: ${cnt}. Soal bawaan yang diedit disimpan sebagai salinan di database.`;
-    $('qBody').innerHTML = f.map(q => `<tr><td class="small">${esc(q.id)}</td><td>${esc(q.k)}<br><span class="small mute">${esc(q.t || '')}</span></td><td>${esc((q.q || '').slice(0, 140))}${(q.q || '').length > 140 ? '…' : ''}${q.fo ? ' <span class="tag">gambar</span>' : ''}${q.src === 'db' ? ' <span class="tag">diedit</span>' : ''}</td>
+    $('qBody').innerHTML = f.map(q => `<tr><td class="small">${esc(q.id)}</td><td>${esc(q.k)}${q.p ? ' · Paket ' + q.p : ' · Acak'}<br><span class="small mute">${esc(q.t || '')}</span></td><td>${esc((q.q || '').slice(0, 140))}${(q.q || '').length > 140 ? '…' : ''}${q.fo ? ' <span class="tag">gambar</span>' : ''}${q.src === 'db' ? ' <span class="tag">diedit</span>' : ''}</td>
       <td>${q.active === false ? '<span class="mute">Nonaktif</span>' : 'Aktif'}</td><td><button class="btn sm" data-ed="${esc(q.id)}">${q.fo ? 'Atur' : 'Edit'}</button></td></tr>`).join('') || '<tr><td colspan="5" class="mute">Tidak ada soal.</td></tr>';
   };
   $('qBank').onchange = () => { qFilter = { bank: $('qBank').value, k: '', s: '' }; paintQ(); };

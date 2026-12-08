@@ -118,7 +118,7 @@ async function loadBanks() {
 }
 
 /* ---------- tampilan ---------- */
-const VIEWS = ['vAuth', 'vHome', 'vExam', 'vResult', 'vKra', 'vDisc', 'vDraw', 'vHist', 'vAcc', 'vAdmin'];
+const VIEWS = ['vAuth', 'vHome', 'vExam', 'vResult', 'vKra', 'vDisc', 'vDraw', 'vHist', 'vAcc', 'vAdmin', 'vMateri'];
 function show(id) {
   for (const v of VIEWS) $(v).classList.toggle('hide', v !== id);
   S.view = id;
@@ -134,7 +134,7 @@ function paintNav() {
 }
 
 /* ---------- router ---------- */
-const PAGES = { beranda: 'vHome', riwayat: 'vHist', akun: 'vAcc', admin: 'vAdmin', masuk: 'vAuth' };
+const PAGES = { beranda: 'vHome', riwayat: 'vHist', akun: 'vAcc', admin: 'vAdmin', masuk: 'vAuth', materi: 'vMateri' };
 let skipHash = false;
 function setHash(h) { if (location.hash !== '#' + h) { skipHash = true; location.hash = h; } }
 function go(page) { if (location.hash !== '#' + page) { skipHash = true; location.hash = page; } route(page); }
@@ -147,7 +147,8 @@ function route(page) {
   }
   if (page === 'tes' || page === 'hasil') { if (S.view === 'vResult' && page === 'hasil') return; page = 'beranda'; }
   if (page === 'masuk') page = 'beranda';
-  const v = PAGES[page] || 'vHome';
+  const v = PAGES[page.split('-')[0]] || 'vHome';
+  if (v === 'vMateri') { window.MAT && MAT.open(page); show(v); return; }
   if (v === 'vHome') paintHome();
   if (v === 'vHist') paintHist();
   if (v === 'vAcc') paintAcc();
@@ -229,19 +230,21 @@ async function enter(user) {
 function paintHome() {
   const n = (S.profile.full_name || '').split(' ')[0];
   $('hello').textContent = n ? 'Halo, ' + n : 'Selamat datang';
-  const sk = S.banks.SKD.filter(q => q.active !== false), c = (k) => sk.filter(q => q.k === k).length;
-  $('cntAll').textContent = sk.length;
-  const t = (k) => Math.round(100 * c(k) / 110);
-  $('metaAll').textContent = `${sk.length} soal · ${Math.round(100 * sk.length / 110)} menit`;
-  $('metaTWK').textContent = `${c('TWK')} soal · ${t('TWK')} menit`;
-  $('metaTIU').textContent = `${c('TIU')} soal · ${t('TIU')} menit`;
-  $('metaTKP').textContent = `${c('TKP')} soal · ${t('TKP')} menit`;
-  $('metaKOG').textContent = `${S.banks.KOG.filter(q => q.active !== false).length} soal · 25 menit`;
+  const sk = S.banks.SKD.filter(q => q.active !== false);
+  $('cntAll').textContent = (sk.length + 30) + '+';
+  paintPaket();
 }
+const PAKET_INFO = { 1: 'Paket 1: 110 soal tetap.', 2: 'Paket 2: 110 soal tetap, berbeda dari Paket 1.', 3: 'Paket 3: 110 soal tetap, berbeda dari Paket 1 dan 2.', A: 'Paket Acak: soal diambil acak dari seluruh bank, dan soal hitungan TIU dibuat baru setiap kali dibuka.' };
+function paintPaket() {
+  S.paket = S.paket || local.get('paket', '1');
+  document.querySelectorAll('#paketSel button').forEach(b => { const on = b.dataset.p === S.paket; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  $('paketInfo').textContent = PAKET_INFO[S.paket];
+}
+document.querySelectorAll('#paketSel button').forEach(b => b.onclick = () => { S.paket = b.dataset.p; local.set('paket', S.paket); paintPaket(); });
 $('ljkArt').innerHTML = Array.from({ length: 15 }, (_, i) => { const f = (i * 7 + 3) % 5; return `<div class="r"><span>${i + 1}</span>${[0, 1, 2, 3, 4].map(j => `<i class="${i < 11 && j === f ? 'f' : ''}"></i>`).join('')}</div>`; }).join('');
 document.querySelectorAll('[data-start]').forEach(b => b.onclick = () => {
   const m = b.dataset.start, learn = $('optLearn').checked, shuf = $('optShuffle').checked;
-  if (m.startsWith('SKD')) EXAM.startSKD(m.slice(4), learn, shuf);
+  if (m.startsWith('SKD')) EXAM.startSKD(m.slice(4), learn, shuf, S.paket || '1');
   else if (m === 'KOG') EXAM.startKOG(learn, shuf);
   else if (m === 'KRA') PSI.kraepelin();
   else if (m === 'DISC') PSI.disc();
@@ -249,7 +252,7 @@ document.querySelectorAll('[data-start]').forEach(b => b.onclick = () => {
 });
 
 /* ---------- riwayat ---------- */
-const KIND = { 'SKD-ALL': 'Simulasi SKD lengkap', 'SKD-TWK': 'TWK', 'SKD-TIU': 'TIU', 'SKD-TKP': 'TKP', 'KOG': 'Psikotes kognitif', 'KRA': 'Kraepelin', 'DISC': 'Kepribadian DISC', 'DRAW-W': 'Wartegg', 'DRAW-O': 'Gambar orang', 'DRAW-P': 'Gambar pohon' };
+const KIND = { 'TOPIK': 'Latihan materi', 'SKD-ALL': 'Simulasi SKD lengkap', 'SKD-TWK': 'TWK', 'SKD-TIU': 'TIU', 'SKD-TKP': 'TKP', 'KOG': 'Psikotes kognitif', 'KRA': 'Kraepelin', 'DISC': 'Kepribadian DISC', 'DRAW-W': 'Wartegg', 'DRAW-O': 'Gambar orang', 'DRAW-P': 'Gambar pohon' };
 async function paintHist() {
   $('histList').innerHTML = '<p class="mute"><span class="spin"></span> Memuat…</p>';
   try {
@@ -257,7 +260,7 @@ async function paintHist() {
     if (!h.length) { $('histList').innerHTML = '<div class="card"><p class="mute">Belum ada riwayat. Mulai latihan dari beranda.</p></div>'; return; }
     const best = {}; h.forEach(r => { if (r.max_score) best[r.kind] = Math.max(best[r.kind] || 0, r.score / r.max_score); });
     $('histList').innerHTML = `<div class="tbl"><table class="stack"><thead><tr><th>Waktu</th><th>Tes</th><th class="n">Nilai</th><th class="n">Durasi</th><th>Hasil</th><th>Analisis AI</th></tr></thead><tbody>` +
-      h.map((r, i) => `<tr><td>${esc(fmtDate(r.created_at))}</td><td>${esc(KIND[r.kind] || r.kind)}</td><td class="n">${r.max_score ? esc(r.score) + ' / ' + esc(r.max_score) : '–'}</td><td class="n">${r.duration_sec ? esc(Math.round(r.duration_sec / 60)) + ' mnt' : '–'}</td><td>${r.passed === true ? '<b style="color:var(--ok)">Lolos</b>' : r.passed === false ? '<b style="color:var(--bad)">Belum lolos</b>' : '–'}</td><td>${r.ai_feedback ? `<button class="btn sm" data-ai="${i}">Lihat</button>` : '<span class="mute">–</span>'}</td></tr>`).join('') + '</tbody></table></div>';
+      h.map((r, i) => `<tr><td>${esc(fmtDate(r.created_at))}</td><td>${esc(r.title || KIND[r.kind] || r.kind)}</td><td class="n">${r.max_score ? esc(r.score) + ' / ' + esc(r.max_score) : '–'}</td><td class="n">${r.duration_sec ? esc(Math.round(r.duration_sec / 60)) + ' mnt' : '–'}</td><td>${r.passed === true ? '<b style="color:var(--ok)">Lolos</b>' : r.passed === false ? '<b style="color:var(--bad)">Belum lolos</b>' : '–'}</td><td>${r.ai_feedback ? `<button class="btn sm" data-ai="${i}">Lihat</button>` : '<span class="mute">–</span>'}</td></tr>`).join('') + '</tbody></table></div>';
     $('histList').querySelectorAll('[data-ai]').forEach(b => b.onclick = () => { const r = h[+b.dataset.ai]; $('aiDlgT').textContent = (KIND[r.kind] || r.kind) + ' · ' + fmtDate(r.created_at); $('aiDlgB').innerHTML = md(r.ai_feedback); $('aiDlg').classList.remove('hide'); });
   } catch (e) { $('histList').innerHTML = `<p class="msg err">${esc(e.message)}</p>`; }
 }

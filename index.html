@@ -18,6 +18,7 @@
   <a class="logo" href="#beranda"><i></i><span>Latihan <b>SKD</b> &amp; Psikotes</span></a>
   <nav class="nav hide" id="nav">
     <a href="#beranda" data-v="vHome">Beranda</a>
+    <a href="#materi" data-v="vMateri">Materi</a>
     <a href="#riwayat" data-v="vHist">Riwayat</a>
     <a href="#admin" data-v="vAdmin" id="navAdmin" class="hide">Admin</a>
     <a href="#akun" data-v="vAcc">Akun</a>
@@ -33,7 +34,8 @@
         <h1>Latihan SKD <b>CPNS</b> &amp; Psikotes</h1>
         <p>Berlatih seperti ujian sebenarnya, lalu dapatkan analisis kekuatan dan kelemahan Anda dari AI.</p>
         <ul class="feat">
-          <li>110 soal SKD: 30 TWK, 35 TIU, 45 TKP dalam 100 menit</li>
+          <li>3 paket SKD tetap + paket acak yang selalu berbeda (300+ soal)</li>
+          <li>Materi belajar TWK, TIU, TKP per topik</li>
           <li>Penilaian sistem CAT dan ambang batas formasi umum</li>
           <li>Psikotes kognitif, Kraepelin, kepribadian, dan menggambar</li>
           <li>Pembahasan setiap soal dan riwayat latihan</li>
@@ -71,21 +73,24 @@
 <!-- ============ BERANDA ============ -->
 <main id="vHome" class="wrap hide">
   <section class="hero">
-    <div><h1 id="hello">Selamat datang</h1><p>Pilih tes di bawah. Simulasi SKD mengikuti format CAT: 110 soal dalam 100 menit, dengan ambang batas TWK 65, TIU 80, TKP 166.</p></div>
-    <div class="facts"><div><b id="cntAll">110</b>soal SKD</div><div><b>4</b>jenis psikotes</div></div>
+    <div><h1 id="hello">Selamat datang</h1><p>Pelajari materinya, lalu latih dengan paket soal. Simulasi SKD mengikuti format CAT: 110 soal dalam 100 menit, dengan ambang batas TWK 65, TIU 80, TKP 166.</p></div>
+    <div class="facts"><div><b id="cntAll">300+</b>soal SKD</div><div><b>4</b>paket</div><div><b>24</b>topik materi</div></div>
   </section>
 
   <section class="sec">
     <h2>Tes SKD CPNS</h2>
     <p>Soal disusun mengikuti kisi-kisi SKD dan level HOTS. Bukan soal resmi BKN, yang bersifat rahasia.</p>
+    <div class="paketbar"><span class="small"><b>Pilih paket soal</b></span>
+      <div class="seg" id="paketSel" role="group" aria-label="Pilih paket soal"><button type="button" data-p="1">Paket 1</button><button type="button" data-p="2">Paket 2</button><button type="button" data-p="3">Paket 3</button><button type="button" data-p="A">Acak</button></div>
+      <span class="small mute" id="paketInfo"></span></div>
     <div class="cards">
       <button class="mode big" data-start="SKD-ALL">
-        <div><h3>Simulasi SKD lengkap</h3><p style="margin-top:8px">TWK, TIU, lalu TKP berurutan seperti ujian CAT. Nilai dibandingkan dengan ambang batas resmi formasi umum.</p><div class="meta" id="metaAll">110 soal · 100 menit</div></div>
+        <div><h3>Simulasi SKD lengkap</h3><p style="margin-top:8px">TWK, TIU, lalu TKP berurutan seperti ujian CAT. Nilai dibandingkan dengan ambang batas resmi formasi umum.</p><div class="meta">110 soal · 100 menit</div></div>
         <div class="ljk" aria-hidden="true" id="ljkArt"></div>
       </button>
-      <button class="mode" data-start="SKD-TWK"><h3>Tes Wawasan Kebangsaan</h3><p>Pancasila, UUD 1945, NKRI, Bhinneka Tunggal Ika, nasionalisme, integritas, bela negara, bahasa negara.</p><div class="meta" id="metaTWK">30 soal · 27 menit</div></button>
-      <button class="mode" data-start="SKD-TIU"><h3>Tes Intelegensia Umum</h3><p>Verbal (analogi, silogisme, analitis), numerik (berhitung, deret, perbandingan, soal cerita), dan figural.</p><div class="meta" id="metaTIU">35 soal · 32 menit</div></button>
-      <button class="mode" data-start="SKD-TKP"><h3>Tes Karakteristik Pribadi</h3><p>Pelayanan publik, jejaring kerja, sosial budaya, TIK, profesionalisme, dan anti radikalisme.</p><div class="meta" id="metaTKP">45 soal · 41 menit</div></button>
+      <button class="mode" data-start="SKD-TWK"><h3>Tes Wawasan Kebangsaan</h3><p>Pancasila, UUD 1945, NKRI, Bhinneka Tunggal Ika, nasionalisme, integritas, bela negara, bahasa negara.</p><div class="meta">30 soal · 27 menit</div></button>
+      <button class="mode" data-start="SKD-TIU"><h3>Tes Intelegensia Umum</h3><p>Verbal (analogi, silogisme, analitis), numerik (berhitung, deret, perbandingan, soal cerita), dan figural.</p><div class="meta">35 soal · 32 menit</div></button>
+      <button class="mode" data-start="SKD-TKP"><h3>Tes Karakteristik Pribadi</h3><p>Pelayanan publik, jejaring kerja, sosial budaya, TIK, profesionalisme, dan anti radikalisme.</p><div class="meta">45 soal · 41 menit</div></button>
     </div>
     <div class="opts">
       <label><input type="checkbox" id="optLearn"> Mode belajar (tanpa timer, pembahasan langsung muncul)</label>
@@ -94,10 +99,20 @@
   </section>
 
   <section class="sec">
+    <h2>Materi belajar</h2>
+    <p>Belajar dari dasar: ringkasan materi, tips, contoh soal, dan latihan 10 soal di setiap topik.</p>
+    <div class="cards">
+      <a class="mode" href="#materi-TWK"><span class="tag">TWK</span><h3>Wawasan Kebangsaan</h3><p>Pancasila, UUD 1945, Bhinneka Tunggal Ika, NKRI, sejarah, nasionalisme, integritas, bela negara, bahasa negara.</p><div class="meta">9 topik</div></a>
+      <a class="mode" href="#materi-TIU"><span class="tag">TIU</span><h3>Intelegensia Umum</h3><p>Sinonim-antonim, analogi, silogisme, logika analitis, berhitung, deret, soal cerita, figural.</p><div class="meta">8 topik</div></a>
+      <a class="mode" href="#materi-TKP"><span class="tag">TKP</span><h3>Karakteristik Pribadi</h3><p>Cara menjawab TKP, pelayanan publik, jejaring kerja, sosial budaya, TIK, profesionalisme, anti radikalisme.</p><div class="meta">7 topik</div></a>
+    </div>
+  </section>
+
+  <section class="sec">
     <h2>Psikotes</h2>
     <p>Latihan psikotes yang umum dipakai dalam seleksi kerja dan sekolah kedinasan, lengkap dengan analisis AI.</p>
     <div class="cards c4">
-      <button class="mode" data-start="KOG"><h3>Kemampuan kognitif</h3><p>Verbal, numerik, logika, dan spasial seperti tes TPA/IST.</p><div class="meta" id="metaKOG">30 soal · 25 menit</div></button>
+      <button class="mode" data-start="KOG"><h3>Kemampuan kognitif</h3><p>Verbal, numerik, logika, dan spasial seperti tes TPA/IST.</p><div class="meta">30 soal · 25 menit</div></button>
       <button class="mode" data-start="KRA"><h3>Kraepelin</h3><p>Tes koran: menjumlahkan angka berurutan dengan cepat dan teliti per lajur.</p><div class="meta">20 atau 50 lajur · 15 detik per lajur</div></button>
       <button class="mode" data-start="DISC"><h3>Kepribadian</h3><p>Gaya kerja DISC: pilih yang paling sesuai dan paling tidak sesuai dengan diri Anda.</p><div class="meta">24 kelompok · ±10 menit</div></button>
       <button class="mode" data-start="DRAW-W"><h3>Wartegg</h3><p>Lengkapi 8 kotak bergambar tanda kecil menjadi gambar bermakna.</p><div class="meta">8 kotak · gambar di layar</div></button>
@@ -200,6 +215,9 @@
   <div class="row" style="margin-top:18px"><button class="btn pri" id="drDone">Selesai dan nilai</button><button class="btn" id="drQuit">Hentikan tes</button></div>
 </main>
 
+<!-- ============ MATERI ============ -->
+<main id="vMateri" class="wrap hide"><div id="matBody"></div></main>
+
 <!-- ============ RIWAYAT ============ -->
 <main id="vHist" class="wrap hide">
   <h1 style="font-size:clamp(28px,4vw,40px);margin-bottom:16px">Riwayat latihan</h1>
@@ -241,11 +259,15 @@
 <script src="assets/config.js"></script>
 <script src="assets/fig.js"></script>
 <script src="assets/data-skd.js"></script>
+<script src="assets/data-skd2.js"></script>
+<script src="assets/gen.js"></script>
+<script src="assets/data-materi.js"></script>
 <script src="assets/data-psikotes.js"></script>
 <script src="assets/core.js"></script>
 <script src="assets/exam.js"></script>
 <script src="assets/psikotes.js"></script>
 <script src="assets/admin.js"></script>
+<script src="assets/materi.js"></script>
 <script>APP.boot();</script>
 </body>
 </html>

@@ -257,3 +257,52 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .oprow{display:grid;grid-template-columns:28px minmax(0,1fr) 92px;gap:8px;align-items:center}
 @media(max-width:600px){.qedit .two{grid-template-columns:1fr}}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:12px 18px;border-radius:12px;font-weight:600;z-index:60;max-width:90vw}
+
+/* pilihan paket */
+.paketbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 16px;padding:12px 14px;background:var(--paper);border:2px solid var(--line);border-radius:16px}
+.seg{display:flex;background:var(--soft);padding:4px;border-radius:12px;gap:4px;flex-wrap:wrap}
+.seg button{border:0;background:none;min-height:40px;padding:6px 14px;border-radius:9px;font-weight:700;color:var(--mute)}
+.seg button.on{background:var(--acc);color:var(--onacc)}
+#paketInfo{flex:1 1 220px}
+a.mode{text-decoration:none}
+.mode .tag{align-self:flex-start}
+
+/* materi */
+.crumb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;margin-bottom:14px;color:var(--mute)}
+.crumb a{font-weight:700;text-decoration:none}
+.crumb i{font-style:normal}
+.matcard .prog{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;margin-top:8px}
+.matcard .prog i{display:block;height:100%;background:var(--hi)}
+.mhead{margin-bottom:20px}
+.mhead h1{font-size:clamp(28px,4.5vw,42px);font-weight:800;margin:10px 0 8px}
+.mhead p{color:var(--mute);max-width:75ch;margin-bottom:6px}
+.tlist{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.tlist a{display:flex;gap:14px;align-items:center;padding:14px 16px;background:var(--paper);border:2px solid var(--line);border-radius:16px;text-decoration:none;color:var(--ink)}
+.tlist a:hover{border-color:var(--acc)}
+.tlist .no{flex:none;width:38px;height:38px;border-radius:50%;border:2px solid var(--acc);display:grid;place-items:center;font-weight:800;color:var(--acc)}
+.tlist a.done .no{background:var(--ok);border-color:var(--ok);color:#fff}
+.tlist .tx{flex:1;display:grid;gap:2px}
+.tlist .tx small{color:var(--mute);font-size:14px}
+.tlist .go{font-weight:700;color:var(--acc);font-size:14px;white-space:nowrap}
+@media(max-width:520px){.tlist .go{display:none}}
+.prose{max-width:860px}
+.prose h1{font-size:clamp(28px,4.5vw,40px);font-weight:800;margin:10px 0 6px}
+.prose .lead{color:var(--mute);font-size:17px;margin-bottom:8px}
+.prose h3{font-size:19px;font-weight:800;margin:24px 0 10px;color:var(--acc)}
+.prose p{margin:8px 0}
+.prose ul,.prose ol{padding-left:22px;margin:8px 0}
+.prose li{margin:4px 0}
+.prose table{margin:8px 0 12px;border:2px solid var(--line);border-radius:12px;overflow:hidden;display:block;overflow-x:auto}
+.prose table tbody,.prose table thead{display:table;width:100%}
+.prose td,.prose th{padding:9px 12px;font-size:15px}
+.prose thead th{background:var(--soft);color:var(--ink)}
+.tipbox{margin-top:24px;padding:16px 18px;border-radius:14px;background:var(--soft);border-left:5px solid var(--hi)}
+.tipbox h3{margin:0 0 6px;color:var(--ink)}
+.excard{margin-bottom:14px;max-width:860px}
+.excard button.ch:disabled{cursor:default;opacity:1}
+.mact{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-top:24px;max-width:860px}
+.mact h3{font-size:20px}
+.mact .btn.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.mnav{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:18px;max-width:860px}
+.mnav .btn{max-width:100%}
+@media(max-width:430px){.nav{gap:0}.nav a,.nav button{padding:8px 7px;font-size:13px}.logo i{width:26px;height:26px}}
