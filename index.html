@@ -14,17 +14,34 @@
 <body>
 <div class="banner hide" id="demoBanner">Mode demo: login dan analisis AI belum aktif karena Supabase belum dihubungkan. Riwayat disimpan di perangkat ini saja.</div>
 
-<header class="top"><div class="in">
-  <a class="logo" href="#beranda"><i></i><span>Latihan <b>SKD</b> &amp; Psikotes</span></a>
-  <nav class="nav hide" id="nav">
-    <a href="#beranda" data-v="vHome">Beranda</a>
-    <a href="#materi" data-v="vMateri">Materi</a>
-    <a href="#riwayat" data-v="vHist">Riwayat</a>
-    <a href="#admin" data-v="vAdmin" id="navAdmin" class="hide">Admin</a>
-    <a href="#akun" data-v="vAcc">Akun</a>
-    <span class="who" id="who"></span>
-  </nav>
+<header class="top" id="topbar"><div class="in">
+  <button type="button" class="menubtn" id="menuBtn" aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="logo" href="#beranda"><i></i><span>Latihan <b>SKD</b></span></a>
+  <span class="who" id="who"></span>
 </div></header>
+
+<aside class="sbar hide" id="sidebar" aria-label="Menu utama">
+  <a class="logo" href="#beranda"><i></i><span>Latihan <b>SKD</b> &amp; Psikotes</span></a>
+  <div class="me"><span class="av" id="meAv">?</span><span><b id="meName"></b><small id="meRole"></small></span></div>
+  <nav class="snav" id="nav">
+    <p class="grp">Belajar</p>
+    <a href="#beranda" data-v="vHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Beranda</span></a>
+    <a href="#panduan" data-v="vGuide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2zM8 7h6M8 11h6"/></svg><span>Panduan SKD</span></a>
+    <a href="#roadmap" data-v="vRoad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20c0-4 3-5 7-5s7-1 7-5-3-5-7-5M5 4h.01M19 20h.01"/></svg><span>Roadmap belajar</span></a>
+    <a href="#materi" data-v="vMateri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14"/></svg><span>Materi</span></a>
+    <div class="sub"><a href="#materi-TWK" data-m="TWK">TWK</a><a href="#materi-TIU" data-m="TIU">TIU</a><a href="#materi-TKP" data-m="TKP">TKP</a></div>
+    <p class="grp">Latihan</p>
+    <a href="#latihan" data-v="vLatihan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01"/></svg><span>Latihan SKD</span></a>
+    <a href="#psikotes" data-v="vPsi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a2 2 0 0 0-3-1zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/></svg><span>Psikotes</span></a>
+    <a href="#riwayat" data-v="vHist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2"/></svg><span>Riwayat</span></a>
+    <p class="grp">Akun</p>
+    <a href="#admin" data-v="vAdmin" id="navAdmin" class="hide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg><span>Admin</span></a>
+    <a href="#akun" data-v="vAcc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>Akun saya</span></a>
+  </nav>
+  <button type="button" class="sout" id="sideOut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg><span>Keluar</span></button>
+</aside>
+<div class="scrim hide" id="scrim"></div>
+
 
 <!-- ============ MASUK / DAFTAR ============ -->
 <main id="vAuth" class="wrap">
@@ -70,15 +87,28 @@
   </div>
 </main>
 
-<!-- ============ BERANDA ============ -->
+<!-- ============ BERANDA (DASBOR) ============ -->
 <main id="vHome" class="wrap hide">
   <section class="hero">
-    <div><h1 id="hello">Selamat datang</h1><p>Pelajari materinya, lalu latih dengan paket soal. Simulasi SKD mengikuti format CAT: 110 soal dalam 100 menit, dengan ambang batas TWK 65, TIU 80, TKP 166.</p></div>
-    <div class="facts"><div><b id="cntAll">300+</b>soal SKD</div><div><b>4</b>paket</div><div><b>24</b>topik materi</div></div>
+    <div><h1 id="hello">Selamat datang</h1><p>Belajar dari dasar, berlatih dengan paket soal bergaya CAT, lalu evaluasi hasilnya bersama analisis AI.</p></div>
+    <div class="facts"><div><b id="cntAll">330+</b>soal SKD</div><div><b>4</b>paket</div><div><b>24</b>topik materi</div></div>
   </section>
-
+  <section class="next card" id="nextStep"></section>
+  <section class="sec" id="homeStats"></section>
   <section class="sec">
-    <h2>Tes SKD CPNS</h2>
+    <h2>Mulai dari sini</h2>
+    <div class="cards">
+      <a class="mode" href="#panduan"><span class="tag">Langkah 1</span><h3>Kenali SKD</h3><p>Apa itu SKD, isi tesnya, cara penilaian, dan tips mengerjakannya.</p><div class="meta">Baca panduan</div></a>
+      <a class="mode" href="#materi"><span class="tag">Langkah 2</span><h3>Pelajari materi</h3><p>24 topik TWK, TIU, dan TKP dengan contoh soal dan latihan singkat.</p><div class="meta">Buka materi</div></a>
+      <a class="mode" href="#latihan"><span class="tag">Langkah 3</span><h3>Uji kemampuan</h3><p>Simulasi 110 soal dalam 100 menit dengan paket tetap atau acak.</p><div class="meta">Mulai latihan</div></a>
+    </div>
+  </section>
+</main>
+
+<!-- ============ LATIHAN SKD ============ -->
+<main id="vLatihan" class="wrap hide">
+  <section>
+    <h1 class="ptitle">Latihan SKD</h1>
     <p>Soal disusun mengikuti kisi-kisi SKD dan level HOTS. Bukan soal resmi BKN, yang bersifat rahasia.</p>
     <div class="paketbar"><span class="small"><b>Pilih paket soal</b></span>
       <div class="seg" id="paketSel" role="group" aria-label="Pilih paket soal"><button type="button" data-p="1">Paket 1</button><button type="button" data-p="2">Paket 2</button><button type="button" data-p="3">Paket 3</button><button type="button" data-p="A">Acak</button></div>
@@ -97,19 +127,12 @@
       <label><input type="checkbox" id="optShuffle" checked> Acak urutan soal dan pilihan</label>
     </div>
   </section>
+</main>
 
-  <section class="sec">
-    <h2>Materi belajar</h2>
-    <p>Belajar dari dasar: ringkasan materi, tips, contoh soal, dan latihan 10 soal di setiap topik.</p>
-    <div class="cards">
-      <a class="mode" href="#materi-TWK"><span class="tag">TWK</span><h3>Wawasan Kebangsaan</h3><p>Pancasila, UUD 1945, Bhinneka Tunggal Ika, NKRI, sejarah, nasionalisme, integritas, bela negara, bahasa negara.</p><div class="meta">9 topik</div></a>
-      <a class="mode" href="#materi-TIU"><span class="tag">TIU</span><h3>Intelegensia Umum</h3><p>Sinonim-antonim, analogi, silogisme, logika analitis, berhitung, deret, soal cerita, figural.</p><div class="meta">8 topik</div></a>
-      <a class="mode" href="#materi-TKP"><span class="tag">TKP</span><h3>Karakteristik Pribadi</h3><p>Cara menjawab TKP, pelayanan publik, jejaring kerja, sosial budaya, TIK, profesionalisme, anti radikalisme.</p><div class="meta">7 topik</div></a>
-    </div>
-  </section>
-
-  <section class="sec">
-    <h2>Psikotes</h2>
+<!-- ============ PSIKOTES ============ -->
+<main id="vPsi" class="wrap hide">
+  <section>
+    <h1 class="ptitle">Psikotes</h1>
     <p>Latihan psikotes yang umum dipakai dalam seleksi kerja dan sekolah kedinasan, lengkap dengan analisis AI.</p>
     <div class="cards c4">
       <button class="mode" data-start="KOG"><h3>Kemampuan kognitif</h3><p>Verbal, numerik, logika, dan spasial seperti tes TPA/IST.</p><div class="meta">30 soal · 25 menit</div></button>
@@ -121,6 +144,12 @@
     </div>
   </section>
 </main>
+
+<!-- ============ PANDUAN SKD ============ -->
+<main id="vGuide" class="wrap hide"><div id="guideBody"></div></main>
+
+<!-- ============ ROADMAP ============ -->
+<main id="vRoad" class="wrap hide"><div id="roadBody"></div></main>
 
 <!-- ============ UJIAN PILIHAN GANDA ============ -->
 <main id="vExam" class="wrap hide">
@@ -268,6 +297,7 @@
 <script src="assets/psikotes.js"></script>
 <script src="assets/admin.js"></script>
 <script src="assets/materi.js"></script>
+<script src="assets/guide.js"></script>
 <script>APP.boot();</script>
 </body>
 </html>

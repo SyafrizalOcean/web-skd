@@ -118,23 +118,33 @@ async function loadBanks() {
 }
 
 /* ---------- tampilan ---------- */
-const VIEWS = ['vAuth', 'vHome', 'vExam', 'vResult', 'vKra', 'vDisc', 'vDraw', 'vHist', 'vAcc', 'vAdmin', 'vMateri'];
+const VIEWS = ['vAuth', 'vHome', 'vExam', 'vResult', 'vKra', 'vDisc', 'vDraw', 'vHist', 'vAcc', 'vAdmin', 'vMateri', 'vLatihan', 'vPsi', 'vGuide', 'vRoad'];
+const FOCUS = ['vExam', 'vKra', 'vDisc', 'vDraw'];
 function show(id) {
   for (const v of VIEWS) $(v).classList.toggle('hide', v !== id);
   S.view = id;
-  document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.v === id));
+  document.body.classList.toggle('focus', FOCUS.includes(id));
+  document.body.classList.toggle('noside', id === 'vAuth' || !S.user);
+  const h = location.hash.slice(1);
+  document.querySelectorAll('#nav a[data-v]').forEach(a => a.classList.toggle('on', a.dataset.v === id || (id === 'vResult' && a.dataset.v === 'vLatihan')));
+  document.querySelectorAll('#nav .sub a').forEach(a => a.classList.toggle('on', id === 'vMateri' && h.startsWith('materi-' + a.dataset.m)));
+  drawer(false);
   scrollTo(0, 0);
 }
 function paintNav() {
   const inApp = !!S.user;
-  $('nav').classList.toggle('hide', !inApp);
+  $('sidebar').classList.toggle('hide', !inApp);
+  $('menuBtn').classList.toggle('hide', !inApp);
+  const nm = S.profile ? (S.profile.full_name || (S.user && S.user.email) || 'Peserta') : '';
+  $('meName').textContent = nm; $('meAv').textContent = (nm.trim()[0] || '?').toUpperCase();
+  $('meRole').textContent = S.profile && S.profile.role === 'admin' ? 'Admin' : 'Peserta';
   $('navAdmin').classList.toggle('hide', !(S.profile && S.profile.role === 'admin'));
   $('who').textContent = S.profile ? (S.profile.full_name || S.user.email || '') : '';
   $('demoBanner').classList.toggle('hide', ONLINE);
 }
 
 /* ---------- router ---------- */
-const PAGES = { beranda: 'vHome', riwayat: 'vHist', akun: 'vAcc', admin: 'vAdmin', masuk: 'vAuth', materi: 'vMateri' };
+const PAGES = { beranda: 'vHome', riwayat: 'vHist', akun: 'vAcc', admin: 'vAdmin', masuk: 'vAuth', materi: 'vMateri', latihan: 'vLatihan', psikotes: 'vPsi', panduan: 'vGuide', roadmap: 'vRoad' };
 let skipHash = false;
 function setHash(h) { if (location.hash !== '#' + h) { skipHash = true; location.hash = h; } }
 function go(page) { if (location.hash !== '#' + page) { skipHash = true; location.hash = page; } route(page); }
@@ -150,6 +160,9 @@ function route(page) {
   const v = PAGES[page.split('-')[0]] || 'vHome';
   if (v === 'vMateri') { window.MAT && MAT.open(page); show(v); return; }
   if (v === 'vHome') paintHome();
+  if (v === 'vLatihan') paintPaket();
+  if (v === 'vGuide') GUIDE.guide();
+  if (v === 'vRoad') GUIDE.road();
   if (v === 'vHist') paintHist();
   if (v === 'vAcc') paintAcc();
   if (v === 'vAdmin') { if (S.profile.role !== 'admin') { toast('Halaman ini khusus admin.'); return go('beranda'); } window.ADMIN && ADMIN.open(); }
@@ -212,6 +225,11 @@ $('f_lupa').onsubmit = (e) => {
     catch (err) { authMsg(esc(errText(err)), 'err'); }
   });
 };
+function drawer(open) { $('sidebar').classList.toggle('open', open); $('scrim').classList.toggle('hide', !open); $('menuBtn').setAttribute('aria-expanded', open); }
+$('menuBtn').onclick = () => drawer(!$('sidebar').classList.contains('open'));
+$('scrim').onclick = () => drawer(false);
+addEventListener('keydown', e => { if (e.key === 'Escape') drawer(false); });
+$('sideOut').onclick = () => $('logout').click();
 $('logout').onclick = () => ask('Keluar dari akun?', 'Anda perlu masuk lagi untuk berlatih.', async () => { await API.signOut(); if (!ONLINE) { entering = null; S.user = null; paintNav(); show('vAuth'); } });
 
 let entering = null;
@@ -232,7 +250,7 @@ function paintHome() {
   $('hello').textContent = n ? 'Halo, ' + n : 'Selamat datang';
   const sk = S.banks.SKD.filter(q => q.active !== false);
   $('cntAll').textContent = (sk.length + 30) + '+';
-  paintPaket();
+  window.GUIDE && GUIDE.home();
 }
 const PAKET_INFO = { 1: 'Paket 1: 110 soal tetap.', 2: 'Paket 2: 110 soal tetap, berbeda dari Paket 1.', 3: 'Paket 3: 110 soal tetap, berbeda dari Paket 1 dan 2.', A: 'Paket Acak: soal diambil acak dari seluruh bank, dan soal hitungan TIU dibuat baru setiap kali dibuka.' };
 function paintPaket() {
