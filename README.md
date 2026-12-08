@@ -1,4 +1,4 @@
-# Latihan SKD CPNS & Psikotes
+# HidayatBelajar SKD — Latihan SKD CPNS & Psikotes
 
 Web latihan Seleksi Kompetensi Dasar (SKD) CPNS dan psikotes, dengan akun pengguna, panel admin, dan analisis hasil oleh AI (Google Gemini).
 

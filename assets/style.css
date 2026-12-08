@@ -1,9 +1,9 @@
 /* VOICE: tenang, rapi, berwibawa seperti dokumen resmi negara yang tertata baik
    IDEA: lembar jawaban komputer (LJK) dan buku panduan ujian
    PICTURE: lembar ujian yang bekerja; bulatan LJK sebagai motif
-   COLOUR and TYPE: biru dongker tua sebagai dasar, emas kalem sebagai aksen tipis, latar netral sejuk; Plus Jakarta Sans 400/600/700
+   COLOUR and TYPE: warna brand HidayatBelajar: biru #013B78, biru tua #012E5B, kuning #FEB902; Plus Jakarta Sans untuk isi, Nunito 900 untuk wordmark
    LAYOUT: sidebar kiri tetap di desktop, laci di HP; konten max 1120px; mode fokus tanpa sidebar saat tes */
-:root{color-scheme:light dark;--bg:light-dark(#f3f4f7,#0b111d);--paper:light-dark(#fff,#121a29);--ink:light-dark(#121a2b,#e6e9ef);--mute:light-dark(#5a6375,#97a1b2);--acc:light-dark(#1b2c4e,#d9b56c);--onacc:light-dark(#fff,#16213a);--soft:light-dark(#eef1f6,#192335);--line:light-dark(#e1e5ec,#232f45);--lead:light-dark(#1b2c4e,#e6e9ef);--navy:#13213d;--navy2:#1b2c4e;--gold:#c9a14a;--hi:#d8ae4f;--ok:light-dark(#2e7a59,#6cc79c);--bad:light-dark(#b4443c,#f08a80);--shadow:0 1px 2px rgb(16 24 40/.05),0 1px 3px rgb(16 24 40/.04)}
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fa,#0a1220);--paper:light-dark(#fff,#111b2c);--ink:light-dark(#0f1d33,#e6ebf2);--mute:light-dark(#566278,#98a3b6);--acc:light-dark(#013b78,#feb902);--onacc:light-dark(#fff,#0b1f3d);--soft:light-dark(#ebf1f9,#172338);--line:light-dark(#dfe6ef,#22304a);--lead:light-dark(#013b78,#e6ebf2);--navy:#012e5b;--navy2:#013b78;--gold:#feb902;--hi:#feb902;--ok:light-dark(#1f7a54,#6cc79c);--bad:light-dark(#b4443c,#f08a80);--shadow:0 1px 2px rgb(1 46 91/.05),0 1px 3px rgb(1 46 91/.05);--side:light-dark(#fff,#0d1626)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
@@ -416,3 +416,48 @@ section>.ptitle+p{color:var(--mute);margin-bottom:18px;max-width:70ch}
 .prose h2:first-child{margin-top:0}
 #guideBody .prose{max-width:none}
 body.focus .sbar,body.noside .sbar{visibility:hidden;transition:none}
+
+/* ===== Brand HidayatBelajar ===== */
+.brand{display:flex;align-items:center;gap:9px;text-decoration:none;white-space:nowrap}
+.brand img{width:42px;height:auto;flex:none}
+.brand .wm{font-family:Nunito,"Plus Jakarta Sans",system-ui,sans-serif;font-weight:900;font-size:19px;letter-spacing:-.01em;line-height:1}
+.brand .wm .h{color:light-dark(#012e5b,#fff)}
+.brand .wm .b{color:#feb902}
+.brand .prod{font-size:11px;font-weight:700;letter-spacing:.04em;color:#012e5b;background:#feb902;padding:3px 7px;border-radius:6px;line-height:1.2}
+/* sidebar terang */
+.sbar{background:var(--side);color:var(--ink);border-right:1px solid var(--line)}
+.sbar>.brand{padding:2px 8px 18px}
+.me{background:var(--soft)}
+.me b{color:var(--ink)}
+.me small{color:var(--mute)}
+.me .av{background:#012e5b;color:#feb902}
+.snav .grp{color:var(--mute)}
+.snav a{color:light-dark(#33415a,#b9c3d4)}
+.snav a:hover{background:var(--soft);color:var(--ink)}
+.snav a.on{background:var(--soft);color:var(--acc)}
+.snav a.on svg{color:var(--acc)}
+.snav a.on::before{background:#feb902}
+.snav .sub a{border-color:var(--line);color:var(--mute)}
+.snav .sub a.on{border-color:var(--acc);color:var(--acc)}
+.sout{color:var(--mute)}
+.sout:hover{background:var(--soft);color:var(--ink)}
+/* top bar (HP) terang */
+.top{background:var(--side);color:var(--ink);border-bottom:1px solid var(--line)}
+.top .who{color:var(--mute)}
+.menubtn{border-color:var(--line);color:var(--ink)}
+@media(max-width:380px){.top .brand .prod{display:none}.top .who{display:none}}
+/* blok utama dengan biru tua brand dan aksen kuning */
+.hero,.verdict{background:linear-gradient(135deg,#013b78 0%,#012e5b 70%)}
+.hero::after,.verdict::after{border-color:rgb(254 185 2/.45);box-shadow:0 0 0 28px rgb(254 185 2/.07),0 0 0 56px rgb(254 185 2/.04)}
+.hero h1 b{color:#feb902}
+.hero p{color:#d3dded}
+.facts{color:#bfcde3}
+.total{color:#feb902}
+.btn.hl,.timer.low{color:#0b1f3d}
+.authlogo{display:block;width:min(260px,70%);height:auto;margin:0 auto 18px}
+.banner{background:#fff4d1;color:#4a3800}
+.sbar>.brand{padding:2px 4px 18px;gap:7px}
+.sbar>.brand img{width:34px}
+.sbar>.brand .wm{font-size:17px}
+@media(max-width:820px){.auth>.card{order:-1}}
+.brand img{background:light-dark(transparent,#fff);border-radius:8px;padding:light-dark(0,3px)}
