@@ -37,6 +37,21 @@ window.FIG = (() => {
   };
   const tri = (up, fill) => S(`<path d="${up ? 'M30 10 L50 48 H10 Z' : 'M30 50 L50 12 H10 Z'}" fill="${fill ? INK : 'none'}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`);
   const rect = (vertical, fill) => S(vertical ? `<rect x="20" y="8" width="20" height="44" fill="${fill ? INK : 'none'}" stroke="${INK}" stroke-width="3"/>` : `<rect x="8" y="20" width="44" height="20" fill="${fill ? INK : 'none'}" stroke="${INK}" stroke-width="3"/>`);
+  // sel penalaran matriks: s = bentuk (0 lingkaran, 1 persegi, 2 segitiga), n = jumlah (1–3), f = isi (0 kosong, 1 arsir, 2 hitam)
+  const GLYPH_FILL = ['none', '#9aa6c4', INK];
+  const glyph = ({ s, n, f }) => {
+    const pos = n === 1 ? [[30, 30]] : n === 2 ? [[19, 30], [41, 30]] : [[30, 18], [18, 41], [42, 41]];
+    const r = n === 1 ? 14 : 9.5;
+    const one = ([x, y]) => {
+      const st = `fill="${GLYPH_FILL[f]}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"`;
+      if (s === 0) return `<circle cx="${x}" cy="${y}" r="${r}" ${st}/>`;
+      if (s === 1) return `<rect x="${x - r * .88}" y="${y - r * .88}" width="${r * 1.76}" height="${r * 1.76}" ${st}/>`;
+      return `<path d="M${x} ${y - r} L${(x + r * 1.05).toFixed(1)} ${(y + r * .8).toFixed(1)} H${(x - r * 1.05).toFixed(1)} Z" ${st}/>`;
+    };
+    return S(pos.map(one).join(''));
+  };
+  // kisi 3×3; sel berisi string SVG atau '?'
+  const matrix = (cells) => `<div class="mx">${cells.map(c => c === '?' ? '<div class="qm">?</div>' : c).join('')}</div>`;
   const seq = (items) => items.map(x => x === '?' ? '<div class="qm">?</div>' : x === ':' ? '<span class="sep">:</span>' : x === '=' ? '<span class="sep">=</span>' : x).join('');
-  return { arrow, poly, cells, corner, dots, quad, tri, rect, seq };
+  return { arrow, poly, cells, corner, dots, quad, tri, rect, seq, glyph, matrix };
 })();

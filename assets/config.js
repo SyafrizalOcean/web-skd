@@ -11,5 +11,8 @@ window.APP_CONFIG = {
   PRICE: 'Rp35.000',
   DURATION: '1 tahun',
   /* jumlah set Try Out eksklusif (ditampilkan terkunci untuk akun non-premium) */
-  TO_COUNT: 5
+  TO_COUNT: 5,
+  /* jadwal SKD CPNS TA 2026 (KepmenPANRB 674/2026); dipakai untuk hitung mundur di Roadmap dan Panduan */
+  SKD_START: '2027-02-02',
+  SKD_END: '2027-02-21'
 };

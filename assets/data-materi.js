@@ -176,36 +176,23 @@ TWK: {
 },
 TIU: {
   nama: 'Tes Intelegensia Umum',
-  desc: 'Mengukur kemampuan verbal (analogi, silogisme, analitis), numerik (berhitung, deret, perbandingan kuantitatif, soal cerita), dan figural (analogi, ketidaksamaan, serial).',
+  desc: 'Mengukur kemampuan verbal (silogisme, penalaran induktif, analitis), numerik (berhitung, deret angka, perbandingan kuantitatif, soal cerita), dan figural (serial, analogi, penalaran matriks), sesuai kisi-kisi SKD 2026/2027.',
   info: '35 soal · nilai benar 5, salah/kosong 0 · ambang batas 80 dari 175',
   topik: [
-  { id: 'sinonim', judul: 'Sinonim & Antonim', ringkas: 'Strategi menebak makna dan daftar kata yang sering muncul.', tags: ['Sinonim', 'Antonim'],
-    isi: `<p><b>Sinonim</b> adalah persamaan makna, <b>antonim</b> adalah lawan makna. Soal biasanya memakai kata serapan atau kata yang jarang dipakai sehari-hari.</p>
-<h3>Strategi</h3>
-<ol><li>Buat kalimat dengan kata soal, lalu ganti dengan tiap pilihan. Pilih yang maknanya paling tetap.</li><li>Perhatikan pengecoh yang <b>berhubungan</b> tetapi tidak sama makna (misalnya "efisien" untuk "mangkus").</li><li>Untuk antonim, temukan dulu sinonimnya, lalu cari lawannya.</li></ol>
-<h3>Kata yang sering muncul</h3>
-<table><thead><tr><th>Kata</th><th>Makna</th><th>Lawan</th></tr></thead><tbody>
-<tr><td>mangkus</td><td>efektif</td><td>–</td></tr><tr><td>sangkil</td><td>efisien</td><td>–</td></tr><tr><td>nisbi</td><td>relatif</td><td>mutlak</td></tr><tr><td>eksplisit</td><td>tersurat</td><td>implisit</td></tr><tr><td>heterogen</td><td>beragam</td><td>homogen</td></tr><tr><td>progresif</td><td>maju</td><td>regresif</td></tr><tr><td>konvergen</td><td>memusat</td><td>divergen</td></tr><tr><td>sporadis</td><td>kadang-kadang</td><td>kerap</td></tr><tr><td>defisit</td><td>kekurangan</td><td>surplus</td></tr><tr><td>afirmasi</td><td>penegasan</td><td>negasi</td></tr><tr><td>konklusi</td><td>kesimpulan</td><td>premis</td></tr><tr><td>absurd</td><td>tidak masuk akal</td><td>masuk akal</td></tr><tr><td>bonafide</td><td>dapat dipercaya</td><td>meragukan</td></tr><tr><td>friksi</td><td>perselisihan</td><td>harmoni</td></tr><tr><td>kontemporer</td><td>masa kini</td><td>kuno</td></tr><tr><td>abolisi</td><td>peniadaan tuntutan pidana</td><td>–</td></tr>
-</tbody></table>`,
-    tips: ['Jangan terkecoh oleh kata yang mirip bunyinya, misalnya "kendala" dan "kendali".', 'Jika ragu, pilih makna yang paling umum menurut KBBI.'],
-    contoh: ['tiu01', 'tiu37', 'tiu40'] },
-  { id: 'analogi', judul: 'Analogi & Klasifikasi', ringkas: 'Jenis hubungan kata dan cara menemukan pola yang sama.', tags: ['Analogi', 'Klasifikasi'],
-    isi: `<p><b>Analogi</b> menguji kemampuan menemukan hubungan antara dua kata, lalu mencari pasangan dengan hubungan yang sama. <b>Klasifikasi</b> meminta mencari kata yang tidak sekelompok.</p>
-<h3>Jenis hubungan yang sering muncul</h3>
-<table><thead><tr><th>Hubungan</th><th>Contoh</th></tr></thead><tbody>
-<tr><td>Alat dan pengguna/fungsi</td><td>Stetoskop : Dokter, Kuas : Pelukis</td></tr>
-<tr><td>Profesi dan tempat kerja</td><td>Guru : Sekolah</td></tr>
-<tr><td>Alat ukur dan besaran</td><td>Termometer : Suhu, Timbangan : Berat</td></tr>
-<tr><td>Benda dan tempat menyimpan</td><td>Padi : Lumbung, Uang : Brankas</td></tr>
-<tr><td>Sebab dan akibat / pemenuhan kebutuhan</td><td>Air : Haus, Makanan : Lapar</td></tr>
-<tr><td>Tahap perkembangan</td><td>Berudu : Katak, Ulat : Kupu-kupu</td></tr>
-<tr><td>Lawan kata</td><td>Terang : Gelap</td></tr>
-<tr><td>Dipakai pada</td><td>Sepatu : Kaki, Topi : Kepala</td></tr>
+  { id: 'induktif', judul: 'Penalaran Induktif', ringkas: 'Menarik pola, generalisasi, dan perkiraan dari beberapa informasi. Materi baru SKD 2026/2027.', tags: ['Penalaran induktif'],
+    isi: `<p><b>Penalaran induktif</b> adalah materi verbal baru dalam kisi-kisi SKD CPNS 2026/2027 (KepmenPANRB Nomor 674 Tahun 2026), menggantikan analogi verbal. Soal ini mengukur kemampuan menangkap <b>pola, tren, atau prinsip umum</b> dari beberapa informasi yang terpisah, lalu merumuskan generalisasi, penjelasan, atau perkiraan yang <b>paling berpeluang benar</b>.</p>
+<h3>Bedanya dengan silogisme</h3>
+<table><thead><tr><th></th><th>Silogisme (deduktif)</th><th>Penalaran induktif</th></tr></thead><tbody>
+<tr><td>Arah berpikir</td><td>Dari aturan umum ke kasus khusus</td><td>Dari beberapa kasus khusus ke pola umum</td></tr>
+<tr><td>Sifat kesimpulan</td><td>Pasti benar jika premis benar</td><td>Paling mungkin benar, tidak pasti</td></tr>
+<tr><td>Kata kunci jawaban</td><td>"pasti", "semua", "tidak ada"</td><td>"cenderung", "kemungkinan besar", "berpotensi"</td></tr>
 </tbody></table>
-<h3>Strategi</h3>
-<ol><li>Buat <b>kalimat penghubung</b> yang spesifik: "Stetoskop adalah alat kerja dokter."</li><li>Uji kalimat itu pada setiap pilihan. Jika lebih dari satu cocok, buat kalimat lebih spesifik.</li><li>Perhatikan <b>urutan</b>: A : B tidak sama dengan B : A.</li><li>Pada klasifikasi, cari kategori yang dimiliki empat kata (bunga, satuan massa, alat musik dawai).</li></ol>`,
-    tips: ['Kalimat penghubung yang terlalu umum ("berhubungan dengan") membuat banyak pilihan tampak benar.', 'Satuan dan kategori ilmiah (massa vs volume, planet vs satelit) sering dipakai di soal klasifikasi.'],
-    contoh: ['tiu03', 'tiu16', 'tiu44'] },
+<h3>Bentuk soal yang sering muncul</h3>
+<ol><li><b>Generalisasi</b>: beberapa pengamatan, lalu pilih kesimpulan umum yang paling tepat.</li><li><b>Prediksi atau tren</b>: data beberapa periode atau beberapa kasus, lalu perkirakan kasus berikutnya.</li><li><b>Analogi kasus</b>: beberapa kasus serupa sudah terjadi, lalu tentukan hasil yang paling mungkin pada kasus baru.</li><li><b>Memperkuat atau melemahkan</b>: pilih informasi yang paling mendukung atau paling menggoyahkan sebuah generalisasi.</li></ol>
+<h3>Langkah mengerjakan</h3>
+<ol><li>Temukan <b>pola yang sama</b> di semua informasi. Abaikan detail yang hanya muncul sekali.</li><li>Periksa <b>cakupan</b>: data dari satu kota tidak boleh digeneralisasi ke "semua kota" atau "di mana pun".</li><li>Coret pilihan yang <b>terlalu pasti</b> ("pasti", "selalu", angka persis) atau yang memakai informasi yang tidak ada di soal.</li><li>Untuk soal memperkuat, cari <b>pembanding</b> (kelompok tanpa perlakuan yang hasilnya berbeda). Untuk soal melemahkan, cari <b>penyebab lain</b> atau hubungan sebab-akibat yang terbalik.</li></ol>`,
+    tips: ['Jawaban paling aman biasanya memakai kata "cenderung" atau "kemungkinan besar" dan cakupannya sama dengan data.', 'Hati-hati dengan pilihan yang benar secara umum tetapi tidak didukung data di soal.', 'Pada soal tren angka, cari selisih atau rasio yang tetap, lalu lanjutkan polanya.'],
+    contoh: ['tiu01', 'tiu03', 'tiu37'] },
   { id: 'silogisme', judul: 'Silogisme & Logika', ringkas: 'Kuantor, modus ponens/tollens, negasi, kontraposisi, dan jebakan umum.', tags: ['Silogisme'],
     isi: `<h3>Pola penarikan kesimpulan yang sah</h3>
 <table><thead><tr><th>Nama</th><th>Bentuk</th><th>Kesimpulan</th></tr></thead><tbody>
@@ -288,20 +275,35 @@ TIU: {
 <ul><li>x² = k artinya x bisa positif atau negatif → sering "tidak dapat ditentukan".</li><li>(a + b)² selalu lebih besar dari a² + b² jika a, b positif.</li><li>a% dari b = b% dari a.</li></ul>`,
     tips: ['Tulis yang diketahui dan ditanya sebelum menghitung.', 'Selalu cek satuan: menit vs jam, km vs m.'],
     contoh: ['tiu07', 'tiu24', 'tiu29'] },
-  { id: 'figural', judul: 'Figural', ringkas: 'Serial, analogi, dan ketidaksamaan gambar: rotasi, cermin, jumlah, arsiran.', tags: ['Figural'],
-    isi: `<p>Soal figural menguji kemampuan melihat pola visual. Ada tiga jenis: <b>serial</b> (melanjutkan urutan), <b>analogi</b> (gambar A : B = C : ?), dan <b>ketidaksamaan</b> (mencari gambar yang berbeda).</p>
+  { id: 'figural', judul: 'Figural: Serial & Analogi', ringkas: 'Melanjutkan urutan gambar dan analogi A : B = C : ?.', tags: ['Figural'],
+    isi: `<p>Soal figural menguji kemampuan melihat pola visual. Menurut kisi-kisi SKD 2026/2027, kelompok figural terdiri atas <b>serial</b> (melanjutkan urutan), <b>analogi</b> (gambar A : B = C : ?), dan <b>penalaran matriks</b> (dibahas di topik berikutnya). Soal ketidaksamaan gambar (mencari gambar yang berbeda) tidak lagi tercantum dalam kisi-kisi.</p>
 <h3>Hal yang diamati, satu per satu</h3>
-<ol><li><b>Rotasi</b>: berputar berapa derajat, searah atau berlawanan jarum jam?</li><li><b>Cermin</b>: dibalik kiri-kanan atau atas-bawah?</li><li><b>Jumlah</b>: titik, garis, atau sisi bertambah/berkurang?</li><li><b>Arsiran</b>: hitam-putih bergantian?</li><li><b>Posisi</b>: elemen kecil berpindah sudut?</li></ol>
-<h3>Bedakan rotasi dan cermin</h3>
-<p>Bentuk L yang diputar tetap L. Bayangan cermin L adalah J, dan J tidak bisa didapat hanya dengan memutar L. Ini kunci soal "manakah yang berbeda".</p>
-<p>Pada soal yang punya dua pola sekaligus (misalnya posisi titik berpindah dan arsiran berganti), periksa kedua pola untuk setiap pilihan.</p>`,
+<ol><li><b>Rotasi</b>: berputar berapa derajat, searah atau berlawanan jarum jam?</li><li><b>Cermin</b>: dibalik kiri-kanan atau atas-bawah?</li><li><b>Jumlah</b>: titik, garis, atau sisi bertambah/berkurang?</li><li><b>Arsiran</b>: kosong, berarsir, hitam, bergantian?</li><li><b>Posisi</b>: elemen kecil berpindah sudut?</li></ol>
+<h3>Analogi gambar</h3>
+<p>Catat <b>semua perubahan</b> dari gambar pertama ke gambar kedua (misalnya jumlah bertambah satu <i>dan</i> isi menjadi hitam). Terapkan perubahan yang sama persis pada gambar ketiga. Pengecoh biasanya hanya menerapkan salah satu perubahan.</p>
+<p>Pada soal yang punya dua pola sekaligus, periksa kedua pola untuk setiap pilihan.</p>`,
     tips: ['Fokus pada satu elemen dulu, lalu eliminasi pilihan yang salah.', 'Rotasi 90° searah jarum jam: atas → kanan → bawah → kiri.'],
-    contoh: ['tiu31', 'tiu33', 'tiu35'] }
+    contoh: ['tiu31', 'tiu34', 'tiu35'] },
+  { id: 'matriks', judul: 'Penalaran Matriks', ringkas: 'Melengkapi kisi 3×3 dengan membaca pola dari baris dan kolom. Materi baru SKD 2026/2027.', tags: ['Penalaran matriks'],
+    isi: `<p><b>Penalaran matriks</b> adalah materi figural baru dalam kisi-kisi SKD CPNS 2026/2027, menggantikan ketidaksamaan gambar. Soal ini mengukur kemampuan memahami pola dari <b>beberapa sudut pandang</b> (baris, kolom, dan diagonal) untuk menemukan bagian gambar yang tepat.</p>
+<p>Bentuk yang umum: kisi 3×3 berisi delapan gambar dan satu kotak kosong (biasanya kanan bawah). Pilih gambar yang melengkapi semua pola sekaligus.</p>
+<h3>Jenis aturan yang sering dipakai</h3>
+<table><thead><tr><th>Aturan</th><th>Ciri</th></tr></thead><tbody>
+<tr><td>Sama per baris</td><td>Satu atribut (misalnya bentuk) sama dalam satu baris, berbeda antarbaris.</td></tr>
+<tr><td>Sama per kolom</td><td>Satu atribut (misalnya jumlah) sama dalam satu kolom.</td></tr>
+<tr><td>Masing-masing sekali</td><td>Setiap baris dan setiap kolom memuat tiga nilai berbeda, masing-masing satu kali (seperti sudoku kecil).</td></tr>
+<tr><td>Perubahan bertahap</td><td>Ke kanan berputar sekian derajat, ke bawah berputar sekian derajat; atau jumlah bertambah tetap.</td></tr>
+<tr><td>Tetap</td><td>Atribut yang tidak berubah di seluruh kisi. Pilihan yang mengubahnya pasti salah.</td></tr>
+</tbody></table>
+<h3>Langkah mengerjakan</h3>
+<ol><li>Pisahkan gambar menjadi <b>atribut</b>: bentuk, jumlah, isi atau arsiran, arah, posisi.</li><li>Untuk <b>setiap atribut</b>, cek aturannya pada baris dan kolom yang sudah lengkap.</li><li>Tentukan nilai tiap atribut untuk kotak kosong, lalu cari pilihan yang cocok dengan <b>semua</b> nilai itu.</li><li>Verifikasi dari dua arah: hasilnya harus cocok dengan barisnya dan juga kolomnya.</li></ol>`,
+    tips: ['Pengecoh sering berupa gambar tetangga (kotak di atas atau di kiri kotak kosong). Jangan langsung memilihnya.', 'Jika satu atribut sudah cocok, cek atribut berikutnya. Biasanya hanya satu pilihan yang cocok untuk semuanya.', 'Pada rotasi, hitung putaran ke kanan dan ke bawah secara terpisah.'],
+    contoh: ['tiu33', 'tiu91', 'tiu92'] }
   ]
 },
 TKP: {
   nama: 'Tes Karakteristik Pribadi',
-  desc: 'Mengukur pelayanan publik, jejaring kerja, sosial budaya, teknologi informasi dan komunikasi, profesionalisme, dan anti radikalisme. Setiap pilihan bernilai 1 sampai 5; tidak ada jawaban yang bernilai nol.',
+  desc: 'Mengukur pelayanan publik, jejaring kerja, sosial budaya, adaptasi terhadap perkembangan teknologi informasi dan komunikasi (TIK), profesionalisme, dan anti radikalisme. Setiap pilihan bernilai 1 sampai 5; tidak ada jawaban yang bernilai nol.',
   info: '45 soal · nilai 1–5 per soal · ambang batas 166 dari 225',
   topik: [
   { id: 'dasar', judul: 'Memahami Cara Menjawab TKP', ringkas: 'Sistem nilai 1–5 dan pola jawaban bernilai tinggi.', tags: ['Pelayanan publik', 'Jejaring kerja', 'Sosial budaya', 'TIK', 'Profesionalisme', 'Anti radikalisme'],
@@ -332,10 +334,10 @@ TKP: {
 <ul><li>Mempelajari bahasa dan adat di tempat tugas baru serta terlibat dalam kegiatan masyarakat.</li><li>Menghormati ibadah dan ekspresi keyakinan rekan yang berbeda.</li><li>Menghentikan candaan atau perundungan bernada SARA dengan cara santun.</li><li>Memandang keberagaman tim sebagai kekuatan.</li><li>Mendorong dialog saat terjadi perbedaan di masyarakat.</li></ul>`,
     tips: ['Pilihan "meminta pindah tugas" atau "hanya bergaul dengan kelompok sendiri" bernilai rendah.', 'Bersikap biasa saja lebih baik daripada menghindar, tetapi kalah dari sikap aktif merangkul.'],
     contoh: ['tkp16', 'tkp18', 'tkp107'] },
-  { id: 'tik', judul: 'Teknologi Informasi & Komunikasi', ringkas: 'Adaptasi teknologi, keamanan data, dan literasi digital.', tags: ['TIK'],
-    isi: `<p>Aspek TIK menilai kemauan memanfaatkan teknologi untuk bekerja lebih baik, sekaligus menjaga keamanan informasi.</p>
+  { id: 'tik', judul: 'Adaptasi terhadap Perkembangan TIK', ringkas: 'Mau belajar teknologi baru, keamanan data, dan literasi digital.', tags: ['TIK'],
+    isi: `<p>Dalam kisi-kisi SKD 2026/2027, aspek ini bernama <b>adaptasi terhadap perkembangan teknologi informasi dan komunikasi</b>. Penekanannya pada kesediaan menyesuaikan diri: mau mempelajari dan memakai teknologi baru untuk bekerja lebih baik, sekaligus menjaga keamanan informasi.</p>
 <h3>Perilaku yang dinilai tinggi</h3>
-<ul><li>Mau mempelajari aplikasi baru dan membantu rekan yang kesulitan.</li><li>Mengusulkan otomatisasi pekerjaan manual yang berulang.</li><li>Tidak membagikan kata sandi atau akun dinas; memakai kata sandi kuat dan verifikasi dua langkah.</li><li>Mengenali phishing dan hoaks, tidak mengklik tautan mencurigakan, lalu melaporkannya.</li><li>Melindungi data pribadi warga dan dokumen rahasia; hanya memakai kanal resmi.</li><li>Melaporkan celah keamanan atau virus ke tim TI secara tertutup.</li></ul>`,
+<ul><li>Mau mempelajari aplikasi baru dan membantu rekan yang kesulitan.</li><li>Tetap terbuka saat cara kerja berubah ke digital (layanan daring, tanda tangan elektronik, SPBE), bukan bertahan dengan cara lama.</li><li>Memakai alat bantu digital, termasuk kecerdasan artifisial, secara bijak: memeriksa ulang hasilnya dan tidak memasukkan data rahasia.</li><li>Mengusulkan otomatisasi pekerjaan manual yang berulang.</li><li>Tidak membagikan kata sandi atau akun dinas; memakai kata sandi kuat dan verifikasi dua langkah.</li><li>Mengenali phishing dan hoaks, tidak mengklik tautan mencurigakan, lalu melaporkannya.</li><li>Melindungi data pribadi warga dan dokumen rahasia; hanya memakai kanal resmi.</li><li>Melaporkan celah keamanan atau virus ke tim TI secara tertutup.</li></ul>`,
     tips: ['Jawaban yang menyebarkan masalah keamanan ke publik atau media sosial bernilai rendah.', 'Memperbaiki sendiri tanpa wewenang lebih buruk daripada melapor ke tim TI.'],
     contoh: ['tkp24', 'tkp28', 'tkp114'] },
   { id: 'profesional', judul: 'Profesionalisme', ringkas: 'Integritas, tanggung jawab, semangat berprestasi, pengendalian diri, dan belajar berkelanjutan.', tags: ['Profesionalisme'],

@@ -142,6 +142,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .qfig svg{width:64px;height:64px;background:var(--paper);border-radius:8px}
 .qfig .qm{width:64px;height:64px;border-radius:8px;border:2px dashed var(--acc);display:grid;place-items:center;font-weight:800;font-size:26px;color:var(--acc)}
 .qfig .sep{font-weight:800;color:var(--mute)}
+.qfig .mx{display:grid;grid-template-columns:repeat(3,64px);gap:6px}
 .ch{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:none;border:2px solid var(--line);border-radius:14px;padding:11px 14px;margin-bottom:10px;min-height:54px;transition:border-color .12s,background .12s;color:var(--ink)}
 .ch:hover{border-color:var(--acc)}
 .ch .b{flex:none;width:32px;height:32px;border-radius:50%;border:2px solid var(--acc);display:grid;place-items:center;font-weight:800;font-size:14px;color:var(--acc)}
@@ -509,3 +510,5 @@ body.proctor{background:var(--bg)}
 .price .buy{margin-top:8px;width:100%;text-align:center}
 details.codealt{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
 details.codealt summary{cursor:pointer;font-weight:700;color:var(--acc);font-size:15px}
+.cdown{margin-top:10px;padding:10px 14px;border-radius:10px;background:var(--soft);border-left:4px solid var(--acc);font-size:.95em}
+.hero .cdown{background:rgba(255,255,255,.12);color:#fff;border-left-color:var(--gold,#ffc72c)}.hero .cdown b{color:#ffc72c}

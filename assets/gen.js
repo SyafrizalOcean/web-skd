@@ -1,4 +1,5 @@
-/* Generator soal TIU: deret, berhitung, soal cerita, perbandingan kuantitatif, figural.
+/* Generator soal TIU: deret, berhitung, soal cerita, perbandingan kuantitatif, figural (serial & analogi), penalaran matriks.
+   Ketidaksamaan gambar (figBeda) tidak lagi dipakai karena sudah keluar dari kisi-kisi SKD 2026/2027.
    Dengan seed yang sama hasilnya selalu sama (dipakai Paket 2/3); tanpa seed hasilnya acak (Paket Acak & latihan topik). */
 window.GEN = (() => {
 const F = window.FIG;
@@ -6,6 +7,8 @@ function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79
 const fmt = (n) => (Math.round(n * 100) / 100).toLocaleString('id-ID');
 const rp = (n) => 'Rp' + Math.round(n).toLocaleString('id-ID');
 
+const MXV = { s: ['lingkaran', 'persegi', 'segitiga'], f: ['kosong', 'berarsir', 'hitam'] };
+const MXN = { s: 'bentuk', n: 'jumlah bentuk', f: 'isi' };
 function mk(R) {
   const ri = (a, b) => a + Math.floor(R() * (b - a + 1));
   const pick = (arr) => arr[Math.floor(R() * arr.length)];
@@ -132,6 +135,57 @@ function mk(R) {
       const o = rots.map(r => F.cells(sh, r)); o.splice(odd, 0, F.cells(sh, ri(0, 3), true));
       return { t: 'Figural', q: 'Empat gambar berikut adalah bentuk yang sama yang diputar, kecuali satu. Manakah gambar yang berbeda?', o, fo: 1, a: odd, e: `Pilihan ${'ABCDE'[odd]} adalah bayangan cermin. Bayangan cermin tidak bisa diperoleh hanya dengan memutar bentuk aslinya.` };
     },
+    /* analogi gambar A : B = C : ? (dua atribut berubah dengan cara yang sama) */
+    figAnalogi() {
+      const sA = ri(0, 2), sC = (sA + ri(1, 2)) % 3, n0 = ri(1, 2), n1 = n0 + 1, f0 = ri(0, 2), f1 = (f0 + ri(1, 2)) % 3;
+      const A = { s: sA, n: n0, f: f0 }, B = { s: sA, n: n1, f: f1 }, C = { s: sC, n: n0, f: f0 }, ans = { s: sC, n: n1, f: f1 };
+      const key = g => g.s + '-' + g.n + '-' + g.f;
+      const cand = [{ s: sC, n: n1, f: f0 }, { s: sC, n: n0, f: f1 }, B, { s: sC, n: n1, f: 3 - f0 - f1 }, { s: 3 - sA - sC, n: n1, f: f1 }, C];
+      const seen = new Set([key(ans)]), all = [ans];
+      for (const c of cand) { if (all.length >= 5) break; if (!seen.has(key(c))) { seen.add(key(c)); all.push(c); } }
+      for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+      return { t: 'Figural', q: 'Tentukan gambar yang tepat untuk melengkapi analogi berikut.', fig: F.seq([F.glyph(A), ':', F.glyph(B), '=', F.glyph(C), ':', '?']), o: all.map(F.glyph), fo: 1, a: all.findIndex(g => key(g) === key(ans)),
+        e: `Dari gambar pertama ke kedua ada dua perubahan: jumlah bentuk bertambah dari ${n0} menjadi ${n1}, dan isi berubah dari ${MXV.f[f0]} menjadi ${MXV.f[f1]}. Bentuknya tetap ${MXV.s[sA]}. Terapkan dua perubahan yang sama pada ${MXV.s[sC]}: ${n1} ${MXV.s[sC]} ${MXV.f[f1]}.` };
+    },
+    /* ---------- PENALARAN MATRIKS ---------- */
+    figMatriks() {
+      const attrs = ['s', 'n', 'f'];
+      const perm = () => { const v = [0, 1, 2]; for (let i = 2; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [v[i], v[j]] = [v[j], v[i]]; } return v; };
+      const plans = [['row', 'col'], ['col', 'row'], ['latin', 'row'], ['latin', 'col'], ['row', 'latin'], ['col', 'latin'], ['latin', 'latin2']];
+      const plan = pick(plans), order = perm(), A = {};
+      // dua atribut berubah mengikuti aturan, satu atribut tetap
+      [attrs[order[0]], attrs[order[1]]].forEach((k, i) => { const v = perm(); A[k] = { rule: plan[i], V: k === 'n' ? v.map(x => x + 1) : v }; });
+      const kc = attrs[order[2]]; A[kc] = { rule: 'const', V: [kc === 'n' ? ri(1, 3) : ri(0, 2)] };
+      const val = (k, r, c) => { const a = A[k]; return a.rule === 'row' ? a.V[r] : a.rule === 'col' ? a.V[c] : a.rule === 'latin' ? a.V[(r + c) % 3] : a.rule === 'latin2' ? a.V[(r + 2 * c) % 3] : a.V[0]; };
+      const cell = (r, c) => ({ s: val('s', r, c), n: val('n', r, c), f: val('f', r, c) });
+      const ans = cell(2, 2), key = g => g.s + '-' + g.n + '-' + g.f;
+      const alt = (k) => (k === 'n' ? [1, 2, 3] : [0, 1, 2]).filter(x => x !== ans[k]).map(x => ({ ...ans, [k]: x }));
+      const cand = [cell(1, 2), cell(2, 1), ...alt(A.s.rule === 'const' ? 'n' : 's'), ...alt('f'), ...alt('n'), ...alt('s')];
+      const seen = new Set([key(ans)]), all = [ans];
+      for (const c of cand) { if (all.length >= 5) break; if (!seen.has(key(c))) { seen.add(key(c)); all.push(c); } }
+      for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+      const grid = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) grid.push(r === 2 && c === 2 ? '?' : F.glyph(cell(r, c)));
+      const show = (k, v) => k === 'n' ? v + ' buah' : MXV[k][v];
+      const why = (k) => { const a = A[k], nm = MXN[k];
+        if (a.rule === 'const') return `${nm[0].toUpperCase() + nm.slice(1)} selalu sama, yaitu ${show(k, a.V[0])}.`;
+        if (a.rule === 'row') return `Setiap baris memakai ${nm} yang sama: ${a.V.map(v => show(k, v)).join(', ')} dari atas ke bawah.`;
+        if (a.rule === 'col') return `Setiap kolom memakai ${nm} yang sama: ${a.V.map(v => show(k, v)).join(', ')} dari kiri ke kanan.`;
+        return `Pada setiap baris dan setiap kolom, ketiga ${nm} (${a.V.map(v => show(k, v)).join(', ')}) masing-masing muncul satu kali.`; };
+      return { t: 'Penalaran matriks', q: 'Gambar manakah yang tepat untuk mengisi kotak bertanda tanya pada matriks berikut?', fig: F.matrix(grid), o: all.map(F.glyph), fo: 1, a: all.findIndex(g => key(g) === key(ans)),
+        e: `${why('s')} ${why('n')} ${why('f')} Jadi kotak kanan bawah berisi ${ans.n} ${MXV.s[ans.s]} ${MXV.f[ans.f]}.` };
+    },
+    figMatriksRot() {
+      const dc = pick([45, 90, -45, -90]), dr = pick([90, 180, -90, 45].filter(x => Math.abs(x) !== Math.abs(dc))), a0 = pick([0, 45, 90, 180, 270]);
+      const ang = (r, c) => (((a0 + r * dr + c * dc) % 360) + 360) % 360, ans = ang(2, 2);
+      const cand = [ang(2, 1), ang(1, 2), ans + 45, ans - 45, ans + 90, ans + 180, ans - 90].map(x => ((x % 360) + 360) % 360);
+      const seen = new Set([ans]), all = [ans];
+      for (const c of cand) { if (all.length >= 5) break; if (!seen.has(c)) { seen.add(c); all.push(c); } }
+      for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+      const grid = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) grid.push(r === 2 && c === 2 ? '?' : F.arrow(ang(r, c)));
+      const arah = (d) => `${Math.abs(d)}° ${d > 0 ? 'searah' : 'berlawanan arah'} jarum jam`;
+      return { t: 'Penalaran matriks', q: 'Gambar manakah yang tepat untuk mengisi kotak bertanda tanya pada matriks berikut?', fig: F.matrix(grid), o: all.map(F.arrow), fo: 1, a: all.indexOf(ans),
+        e: `Lihat dari dua arah. Ke kanan (antarkolom), panah berputar ${arah(dc)}. Ke bawah (antarbaris), panah berputar ${arah(dr)}. Kotak kanan bawah adalah kotak di kirinya diputar ${arah(dc)}, dan hasilnya sama dengan kotak di atasnya diputar ${arah(dr)}.` };
+    },
     figSudut() {
       const dir = pick([1, -1]), k0 = ri(0, 3), sh0 = R() < 0.5;
       const seq = [0, 1, 2, 3].map(i => [((k0 + dir * i) % 4 + 4) % 4, i % 2 ? !sh0 : sh0]); const ans = [((k0 + dir * 4) % 4 + 4) % 4, sh0];
@@ -150,7 +204,8 @@ const GROUPS = {
   Berhitung: ['persen', 'pecahan', 'akar'],
   'Soal cerita': ['kerja', 'jarak', 'diskon', 'rata', 'untung', 'umur'],
   'Perbandingan kuantitatif': ['pk'],
-  Figural: ['figPanah', 'figSisi', 'figTitik', 'figBeda', 'figSudut']
+  Figural: ['figPanah', 'figSisi', 'figTitik', 'figSudut', 'figAnalogi'],
+  'Penalaran matriks': ['figMatriks', 'figMatriksRot', 'figMatriks']
 };
 let uid = 0;
 /* buat n soal dari daftar topik; seed opsional agar hasil tetap */
@@ -163,9 +218,9 @@ function make(tags, n, seed) {
   }
   return out;
 }
-/* komposisi TIU hitungan untuk satu paket (15 soal) */
+/* komposisi TIU generator untuk satu paket (15 soal) */
 function paketTIU(seed) {
-  return [...make(['Deret'], 4, seed), ...make(['Berhitung'], 2, seed + 1), ...make(['Soal cerita'], 4, seed + 2), ...make(['Perbandingan kuantitatif'], 2, seed + 3), ...make(['Figural'], 3, seed + 4)];
+  return [...make(['Deret'], 4, seed), ...make(['Berhitung'], 2, seed + 1), ...make(['Soal cerita'], 4, seed + 2), ...make(['Perbandingan kuantitatif'], 2, seed + 3), ...make(['Figural'], 2, seed + 4), ...make(['Penalaran matriks'], 1, seed + 5)];
 }
 return { make, paketTIU, GROUPS };
 })();

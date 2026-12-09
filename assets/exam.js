@@ -196,7 +196,9 @@ function startSKD(sec, learn, shuf, paket = '1') {
 /* soal satu set Try Out: soal tulisan khusus + soal figural dari generator dengan seed tetap */
 function toQs(n, k) {
   const qs = APP.S.banks.SKD.filter(q => q.k === k && q.p === 100 + n && q.active !== false);
-  return k === 'TIU' && qs.length ? qs.concat(GEN.make(['Figural'], FULL.TIU.n - qs.length, 9000 + n * 37)) : qs;
+  if (k !== 'TIU' || !qs.length) return qs;
+  const sisa = FULL.TIU.n - qs.length, mx = Math.min(3, Math.ceil(sisa / 2)); // figural: serial/analogi + penalaran matriks
+  return qs.concat(GEN.make(['Figural'], sisa - mx, 9000 + n * 37), GEN.make(['Penalaran matriks'], mx, 9500 + n * 37));
 }
 function startTO(n) {
   n = +n;
