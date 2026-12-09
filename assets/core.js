@@ -185,6 +185,28 @@ function paintNav() {
 }
 
 /* ---------- router ---------- */
+/* ---------- tema terang/gelap: disimpan di perangkat ("hbTheme"), default mengikuti perangkat ---------- */
+const THEME = (() => {
+  const mq = matchMedia('(prefers-color-scheme: dark)');
+  const get = () => { try { return localStorage.getItem('hbTheme') || 'system'; } catch (e) { return 'system'; } };
+  const isDark = () => { const t = get(); return t === 'dark' || (t === 'system' && mq.matches); };
+  function apply() {
+    const t = get();
+    if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+    document.querySelectorAll('[data-theme-set]').forEach(b => { const on = b.dataset.themeSet === t; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+    const tb = $('themeBtn');
+    if (tb) { // ikon menunjukkan tema tujuan: matahari saat gelap, bulan saat terang
+      tb.setAttribute('aria-label', isDark() ? 'Ganti ke mode terang' : 'Ganti ke mode gelap');
+      tb.innerHTML = isDark() ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
+    }
+  }
+  function set(t) { try { t === 'system' ? localStorage.removeItem('hbTheme') : localStorage.setItem('hbTheme', t); } catch (e) { } apply(); }
+  document.querySelectorAll('[data-theme-set]').forEach(b => b.onclick = () => set(b.dataset.themeSet));
+  if ($('themeBtn')) $('themeBtn').onclick = () => set(isDark() ? 'light' : 'dark');
+  mq.addEventListener && mq.addEventListener('change', apply);
+  apply();
+  return { set, get, isDark };
+})();
 /* jenis tes SKD yang menyimpan nilai per materi dan bisa dibuka analisisnya dari riwayat */
 const ANA_KINDS = ['TO', 'SKD-ALL', 'SKD-TWK', 'SKD-TIU', 'SKD-TKP'];
 const PAGES = { beranda: 'vHome', riwayat: 'vHist', analisis: 'vAnal', akun: 'vAcc', admin: 'vAdmin', masuk: 'vAuth', materi: 'vMateri', latihan: 'vLatihan', psikotes: 'vPsi', panduan: 'vGuide', roadmap: 'vRoad', tryout: 'vTO' };
