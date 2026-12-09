@@ -167,6 +167,7 @@ async function loadBanks() {
 const VIEWS = ['vAuth', 'vHome', 'vExam', 'vResult', 'vKra', 'vDisc', 'vDraw', 'vHist', 'vAcc', 'vAdmin', 'vMateri', 'vLatihan', 'vPsi', 'vGuide', 'vRoad', 'vTO', 'vAnal'];
 const FOCUS = ['vExam', 'vKra', 'vDisc', 'vDraw'];
 function show(id) {
+  if (id === 'vAuth') paintLanding(); // halaman depan diisi apa pun jalur yang menampilkan halaman masuk
   for (const v of VIEWS) $(v).classList.toggle('hide', v !== id);
   S.view = id;
   document.body.classList.toggle('focus', FOCUS.includes(id));
@@ -237,7 +238,7 @@ function setHash(h) { if (location.hash !== '#' + h) { skipHash = true; location
 function go(page) { if (location.hash !== '#' + page) { skipHash = true; location.hash = page; } route(page); }
 function route(page) {
   page = page || location.hash.slice(1) || 'beranda';
-  if (!S.user) { paintLanding(); show('vAuth'); return; }
+  if (!S.user) { show('vAuth'); return; }
   if (S.busy) { // sedang tes
     ask('Tinggalkan tes?', 'Jawaban pada tes yang sedang berjalan tidak akan disimpan.', () => { S.busy.stop && S.busy.stop(); S.busy = null; route(page); }, 'Tinggalkan', 'Lanjutkan tes');
     skipHash = true; location.hash = 'tes'; return;
