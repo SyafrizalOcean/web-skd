@@ -79,6 +79,12 @@ const API = {
     const { data, error } = await sb.from('attempts').select('id,kind,title,score,max_score,passed,duration_sec,ai_feedback,created_at').eq('user_id', S.user.id).order('created_at', { ascending: false }).limit(100);
     if (error) throw error; return data;
   },
+  /* satu riwayat tes untuk dibuka kembali analisisnya (tanpa daftar jawaban) */
+  async attemptDetail(id) {
+    if (!ONLINE) { const a = local.get('demoAttempts', []).find(r => String(r.id) === String(id)); return a ? { ...a, subtes: a.detail?.subtes, materi: a.detail?.materi, per_materi: a.detail?.per_materi, pelanggaran: a.detail?.pelanggaran } : null; }
+    const { data, error } = await sb.from('attempts').select('id,kind,title,score,max_score,passed,duration_sec,created_at,subtes:detail->subtes,materi:detail->materi,per_materi:detail->per_materi,pelanggaran:detail->pelanggaran').eq('id', id).eq('user_id', S.user.id).maybeSingle();
+    if (error) throw error; return data;
+  },
   /* riwayat Try Out untuk analisis perkembangan (hanya kolom ringkas dari detail) */
   async toHistory() {
     if (!ONLINE) return local.get('demoAttempts', []).filter(a => a.kind === 'TO').map(a => ({ id: a.id, title: a.title, score: a.score, created_at: a.created_at, materi: a.detail?.materi, per_materi: a.detail?.per_materi, paket: a.detail?.paket }));
@@ -152,7 +158,7 @@ async function loadBanks() {
 }
 
 /* ---------- tampilan ---------- */
-const VIEWS = ['vAuth', 'vHome', 'vExam', 'vResult', 'vKra', 'vDisc', 'vDraw', 'vHist', 'vAcc', 'vAdmin', 'vMateri', 'vLatihan', 'vPsi', 'vGuide', 'vRoad', 'vTO'];
+const VIEWS = ['vAuth', 'vHome', 'vExam', 'vResult', 'vKra', 'vDisc', 'vDraw', 'vHist', 'vAcc', 'vAdmin', 'vMateri', 'vLatihan', 'vPsi', 'vGuide', 'vRoad', 'vTO', 'vAnal'];
 const FOCUS = ['vExam', 'vKra', 'vDisc', 'vDraw'];
 function show(id) {
   for (const v of VIEWS) $(v).classList.toggle('hide', v !== id);
@@ -160,7 +166,7 @@ function show(id) {
   document.body.classList.toggle('focus', FOCUS.includes(id));
   document.body.classList.toggle('noside', id === 'vAuth' || !S.user);
   const h = location.hash.slice(1);
-  document.querySelectorAll('#nav a[data-v]').forEach(a => a.classList.toggle('on', a.dataset.v === id || (id === 'vResult' && a.dataset.v === 'vLatihan')));
+  document.querySelectorAll('#nav a[data-v]').forEach(a => a.classList.toggle('on', a.dataset.v === id || (id === 'vResult' && a.dataset.v === 'vLatihan') || (id === 'vAnal' && a.dataset.v === 'vHist')));
   document.querySelectorAll('#nav .sub a').forEach(a => a.classList.toggle('on', id === 'vMateri' && h.startsWith('materi-' + a.dataset.m)));
   drawer(false);
   scrollTo(0, 0);
@@ -179,7 +185,9 @@ function paintNav() {
 }
 
 /* ---------- router ---------- */
-const PAGES = { beranda: 'vHome', riwayat: 'vHist', akun: 'vAcc', admin: 'vAdmin', masuk: 'vAuth', materi: 'vMateri', latihan: 'vLatihan', psikotes: 'vPsi', panduan: 'vGuide', roadmap: 'vRoad', tryout: 'vTO' };
+/* jenis tes SKD yang menyimpan nilai per materi dan bisa dibuka analisisnya dari riwayat */
+const ANA_KINDS = ['TO', 'SKD-ALL', 'SKD-TWK', 'SKD-TIU', 'SKD-TKP'];
+const PAGES = { beranda: 'vHome', riwayat: 'vHist', analisis: 'vAnal', akun: 'vAcc', admin: 'vAdmin', masuk: 'vAuth', materi: 'vMateri', latihan: 'vLatihan', psikotes: 'vPsi', panduan: 'vGuide', roadmap: 'vRoad', tryout: 'vTO' };
 let skipHash = false;
 function setHash(h) { if (location.hash !== '#' + h) { skipHash = true; location.hash = h; } }
 function go(page) { if (location.hash !== '#' + page) { skipHash = true; location.hash = page; } route(page); }
@@ -194,6 +202,7 @@ function route(page) {
   if (page === 'masuk') page = 'beranda';
   const v = PAGES[page.split('-')[0]] || 'vHome';
   if (v === 'vMateri') { window.MAT && MAT.open(page); show(v); return; }
+  if (v === 'vAnal') { window.ANALISIS && ANALISIS.openAttempt(page.slice('analisis-'.length)); show(v); return; }
   if (v === 'vHome') paintHome();
   if (v === 'vLatihan') paintPaket();
   if (v === 'vTO') paintTO();
@@ -341,7 +350,7 @@ async function paintTO() {
   $('toHist').innerHTML = '<p class="mute small"><span class="spin"></span> Memuat…</p>';
   try {
     const h = (await API.myAttempts()).filter(r => r.kind === 'TO');
-    $('toHist').innerHTML = h.length ? `<div class="tbl"><table class="stack"><thead><tr><th>Waktu</th><th>Try Out</th><th class="n">Nilai</th><th class="n">Pelanggaran</th><th>Hasil</th></tr></thead><tbody>${h.map(r => `<tr><td>${esc(fmtDate(r.created_at))}</td><td>${esc(r.title || '')}</td><td class="n">${esc(r.score)} / ${esc(r.max_score)}</td><td class="n">${(r.detail?.pelanggaran || []).length}</td><td>${r.passed ? '<b style="color:var(--ok)">Lolos</b>' : '<b style="color:var(--bad)">Belum lolos</b>'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mute small">Belum ada Try Out yang dikerjakan.</p>';
+    $('toHist').innerHTML = h.length ? `<div class="tbl"><table class="stack"><thead><tr><th>Waktu</th><th>Try Out</th><th class="n">Nilai</th><th class="n">Pelanggaran</th><th>Hasil</th><th>Analisis</th></tr></thead><tbody>${h.map(r => `<tr><td>${esc(fmtDate(r.created_at))}</td><td>${esc(r.title || '')}</td><td class="n">${esc(r.score)} / ${esc(r.max_score)}</td><td class="n">${(r.detail?.pelanggaran || []).length}</td><td>${r.passed ? '<b style="color:var(--ok)">Lolos</b>' : '<b style="color:var(--bad)">Belum lolos</b>'}</td><td><a class="btn sm" href="#analisis-${esc(r.id)}">Lihat analisis</a></td></tr>`).join('')}</tbody></table></div>` : '<p class="mute small">Belum ada Try Out yang dikerjakan.</p>';
   } catch (e) { $('toHist').innerHTML = ''; }
 }
 $('toList').onclick = (e) => {
@@ -367,8 +376,8 @@ async function paintHist() {
     const h = await API.myAttempts();
     if (!h.length) { $('histList').innerHTML = '<div class="card"><p class="mute">Belum ada riwayat. Mulai latihan dari beranda.</p></div>'; return; }
     const best = {}; h.forEach(r => { if (r.max_score) best[r.kind] = Math.max(best[r.kind] || 0, r.score / r.max_score); });
-    $('histList').innerHTML = `<div class="tbl"><table class="stack"><thead><tr><th>Waktu</th><th>Tes</th><th class="n">Nilai</th><th class="n">Durasi</th><th>Hasil</th><th>Analisis AI</th></tr></thead><tbody>` +
-      h.map((r, i) => `<tr><td>${esc(fmtDate(r.created_at))}</td><td>${esc(r.title || KIND[r.kind] || r.kind)}</td><td class="n">${r.max_score ? esc(r.score) + ' / ' + esc(r.max_score) : '–'}</td><td class="n">${r.duration_sec ? esc(Math.round(r.duration_sec / 60)) + ' mnt' : '–'}</td><td>${r.passed === true ? '<b style="color:var(--ok)">Lolos</b>' : r.passed === false ? '<b style="color:var(--bad)">Belum lolos</b>' : '–'}</td><td>${r.ai_feedback ? `<button class="btn sm" data-ai="${i}">Lihat</button>` : '<span class="mute">–</span>'}</td></tr>`).join('') + '</tbody></table></div>';
+    $('histList').innerHTML = `<div class="tbl"><table class="stack"><thead><tr><th>Waktu</th><th>Tes</th><th class="n">Nilai</th><th class="n">Durasi</th><th>Hasil</th><th>Analisis</th></tr></thead><tbody>` +
+      h.map((r, i) => `<tr><td>${esc(fmtDate(r.created_at))}</td><td>${esc(r.title || KIND[r.kind] || r.kind)}</td><td class="n">${r.max_score ? esc(r.score) + ' / ' + esc(r.max_score) : '–'}</td><td class="n">${r.duration_sec ? esc(Math.round(r.duration_sec / 60)) + ' mnt' : '–'}</td><td>${r.passed === true ? '<b style="color:var(--ok)">Lolos</b>' : r.passed === false ? '<b style="color:var(--bad)">Belum lolos</b>' : '–'}</td><td>${ANA_KINDS.includes(r.kind) ? `<a class="btn sm" href="#analisis-${esc(r.id)}">Lihat analisis</a>` : ''}${r.ai_feedback ? `<button class="btn sm" data-ai="${i}">Analisis AI</button>` : ''}${!ANA_KINDS.includes(r.kind) && !r.ai_feedback ? '<span class="mute">–</span>' : ''}</td></tr>`).join('') + '</tbody></table></div>';
     $('histList').querySelectorAll('[data-ai]').forEach(b => b.onclick = () => { const r = h[+b.dataset.ai]; $('aiDlgT').textContent = (KIND[r.kind] || r.kind) + ' · ' + fmtDate(r.created_at); $('aiDlgB').innerHTML = md(r.ai_feedback); $('aiDlg').classList.remove('hide'); });
   } catch (e) { $('histList').innerHTML = `<p class="msg err">${esc(e.message)}</p>`; }
 }

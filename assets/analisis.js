@@ -83,10 +83,16 @@ async function trend(el, cur) {
   el.innerHTML = '<p class="small mute">Memuat perkembangan Try Out…</p>';
   let h = [];
   try { h = await API.toHistory(); } catch (e) { el.innerHTML = ''; return; }
-  h = h.filter(x => x.materi || x.per_materi);
-  // hasil yang baru saja disimpan mungkin sudah ada di riwayat; jika belum, tambahkan
-  const last = h[h.length - 1];
-  if (!last || Math.abs(new Date(last.created_at) - Date.now()) > 120000 || last.score !== cur.score) h.push({ title: cur.title, score: cur.score, materi: cur.materi, created_at: new Date().toISOString() });
+  h = h.filter(x => x.materi || x.per_materi).sort((x, y) => new Date(x.created_at) - new Date(y.created_at));
+  if (cur.id) {
+    // membuka analisis dari riwayat: pakai Try Out sampai tes itu saja
+    const k = h.findIndex(x => String(x.id) === String(cur.id));
+    h = k > -1 ? h.slice(0, k + 1) : h.filter(x => new Date(x.created_at) <= new Date(cur.created_at));
+  } else {
+    // hasil yang baru saja disimpan mungkin sudah ada di riwayat; jika belum, tambahkan
+    const last = h[h.length - 1];
+    if (!last || Math.abs(new Date(last.created_at) - Date.now()) > 120000 || last.score !== cur.score) h.push({ title: cur.title, score: cur.score, materi: cur.materi, created_at: new Date().toISOString() });
+  }
   h = h.slice(-6);
   if (h.length < 2) { el.innerHTML = `<div class="an-box"><h3>Perkembangan antar-Try Out</h3><p class="mute">Ini Try Out pertama Anda yang tercatat. Kerjakan Try Out lain untuk melihat materi mana yang naik dan turun.</p></div>`; return; }
   const cols = h.map((x, i) => ({ nm: (x.title || '').replace(/^Try Out\s*/i, 'TO ').replace(/\s*\(.*$/, '') || 'TO ' + (i + 1), rs: histRows(x), score: x.score }));
@@ -110,12 +116,13 @@ async function trend(el, cur) {
 }
 
 /* ---------- tampilan utama ---------- */
-function render(el, { materi, out, isTO, title, score }) {
+function render(el, { materi, out, isTO, title, score, id, created_at }) {
   const rs = rows(materi);
   if (!rs.length) return;
   const full = isTO || !!S.premium;
   let h = `<section class="an card"><div class="an-head"><h2>Analisis per materi</h2>${isTO ? '<span class="tag">Premium</span>' : ''}</div>`;
   h += `<p class="mute">Status setiap materi dihitung dari jawaban Anda: <b>Kuat</b> (≥ 80% benar; TKP rata-rata ≥ 4,2), <b>Cukup</b> (60–79%; TKP 3,7–4,1), dan <b>Perlu diperkuat</b> (di bawah itu).</p>`;
+  if (!id) h += '<p class="small mute">Analisis ini tersimpan dan bisa dibuka kembali kapan saja dari menu <a href="#riwayat">Riwayat</a>.</p>';
   h += gapHTML(out);
   if (full) {
     h += prioHTML(rs, out, 5) + tableHTML(rs, out) + (isTO ? '<div id="anTrend"></div>' : '');
@@ -130,7 +137,44 @@ function render(el, { materi, out, isTO, title, score }) {
     const [sec, id] = b.dataset.lat.split('|'), tp = window.MATERI[sec].topik.find(x => x.id === id);
     if (tp) EXAM.startTopic(sec, tp.tags, tp.judul);
   });
-  if (full && isTO) trend(el.querySelector('#anTrend'), { title, score, materi });
+  if (full && isTO) trend(el.querySelector('#anTrend'), { title, score, materi, id, created_at });
 }
-return { render, rows, status };
+/* ---------- membuka kembali analisis dari riwayat ---------- */
+const FULLN = { TWK: { n: 30, pg: 65 }, TIU: { n: 35, pg: 80 }, TKP: { n: 45, pg: 166 } };
+function outFromDetail(subtes) {
+  const out = {};
+  for (const [k, x] of Object.entries(subtes || {})) {
+    if (!SEC.includes(k)) continue;
+    const pg = x.ambang_batas ?? (x.jumlah_soal === FULLN[k].n ? FULLN[k].pg : Math.ceil(FULLN[k].pg * x.maks / (FULLN[k].n * 5)));
+    out[k] = { v: x.nilai, max: x.maks, pg, ok: x.benar_atau_terbaik, n: x.jumlah_soal, empty: x.kosong, pass: x.nilai >= pg };
+  }
+  return out;
+}
+/* data lama hanya menyimpan "benar/jumlah"; TKP lama tidak bisa dianalisis per aspek */
+function materiFromDetail(a) {
+  if (a.materi) return a.materi;
+  const m = {};
+  for (const [k, v] of Object.entries(a.per_materi || {})) {
+    if (k.startsWith('TKP')) continue;
+    const [ok, n] = String(v).split('/').map(Number); if (n) m[k] = { n, ok, pt: 0 };
+  }
+  return m;
+}
+async function openAttempt(id) {
+  const el = document.getElementById('analBody');
+  el.innerHTML = '<p class="mute"><span class="spin"></span> Memuat analisis…</p>';
+  let a = null;
+  try { a = await API.attemptDetail(id); } catch (e) { el.innerHTML = `<p class="msg err">${esc(e.message)}</p>`; return; }
+  if (!a) { el.innerHTML = '<p class="msg err">Riwayat tes tidak ditemukan.</p>'; return; }
+  const out = outFromDetail(a.subtes), materi = materiFromDetail(a), ks = SEC.filter(k => out[k]);
+  const tgl = new Date(a.created_at).toLocaleString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const viol = Array.isArray(a.pelanggaran) ? a.pelanggaran.length : null;
+  let h = `<section class="verdict"><div><h1>${esc(a.title || 'Hasil tes')}</h1><p>${esc(tgl)}${a.duration_sec ? ' · ' + Math.round(a.duration_sec / 60) + ' menit' : ''}${viol != null && a.kind === 'TO' ? ' · pelanggaran pengawasan: ' + viol : ''} · ${a.passed ? 'Lolos semua ambang batas' : 'Belum lolos ambang batas'}</p></div><div class="total">${esc(a.score)}<small>dari ${esc(a.max_score)} poin</small></div></section>`;
+  h += `<section class="subs">${ks.map(k => { const x = out[k]; return `<div class="srow"><div class="nm">${k}<small>${k === 'TKP' ? x.ok + ' jawaban terbaik' : x.ok + ' dari ' + x.n + ' benar'}</small></div><div class="track"><div class="fill${x.pass ? ' pass' : ''}" style="width:${Math.max(0, Math.min(100, x.v / x.max * 100))}%"></div><div class="pg" style="left:${x.pg / x.max * 100}%"></div></div><div class="v">${x.v} / ${x.max}<small>ambang ${x.pg} · ${x.pass ? 'lolos' : 'belum'}</small></div></div>`; }).join('')}</section>`;
+  el.innerHTML = h;
+  if (!ks.length || !Object.keys(materi).length) { el.insertAdjacentHTML('beforeend', '<div class="card" style="margin-top:18px"><p class="mute">Tes ini dikerjakan sebelum fitur analisis per materi tersedia, sehingga rincian per materinya tidak tercatat.</p></div>'); return; }
+  if (!a.materi) el.insertAdjacentHTML('beforeend', '<p class="small mute" style="margin-top:10px">Tes ini dikerjakan sebelum pencatatan lengkap per materi, jadi analisis aspek TKP tidak tersedia.</p>');
+  render(el, { materi, out, isTO: a.kind === 'TO', title: a.title, score: a.score, id: a.id, created_at: a.created_at });
+}
+return { render, rows, status, openAttempt };
 })();
