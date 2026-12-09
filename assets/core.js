@@ -79,6 +79,12 @@ const API = {
     const { data, error } = await sb.from('attempts').select('id,kind,title,score,max_score,passed,duration_sec,ai_feedback,created_at').eq('user_id', S.user.id).order('created_at', { ascending: false }).limit(100);
     if (error) throw error; return data;
   },
+  /* riwayat Try Out untuk analisis perkembangan (hanya kolom ringkas dari detail) */
+  async toHistory() {
+    if (!ONLINE) return local.get('demoAttempts', []).filter(a => a.kind === 'TO').map(a => ({ id: a.id, title: a.title, score: a.score, created_at: a.created_at, materi: a.detail?.materi, per_materi: a.detail?.per_materi, paket: a.detail?.paket }));
+    const { data, error } = await sb.from('attempts').select('id,title,score,created_at,materi:detail->materi,per_materi:detail->per_materi,paket:detail->paket').eq('user_id', S.user.id).eq('kind', 'TO').order('created_at', { ascending: true }).limit(60);
+    if (error) throw error; return data;
+  },
   async ai(kind, summary, images) {
     if (!ONLINE) throw new Error('Penilaian AI aktif setelah Supabase dan Gemini dihubungkan (lihat README).');
     const { data, error } = await sb.functions.invoke('ai-feedback', { body: { kind, summary, images: images || [] } });
@@ -322,7 +328,7 @@ function premBox() {
       (left !== null && left <= 30 ? `<p class="small" style="margin-top:10px">Masa aktif hampir habis. Kode baru akan menambah ${esc(dur)} dari tanggal berakhir.</p>${codeForm()}` : '');
   }
   return `<div class="pricebar"><div><h3>${old ? 'Masa aktif premium Anda telah berakhir' : 'Buka akses Try Out'}</h3>
-      <p>${old && old.expires_at ? `Akses premium berakhir pada ${esc(fmtDay(old.expires_at))}. ` : ''}Akses premium membuka <b>${TO_SETS().length} Try Out eksklusif</b>: soal khusus level HOTS yang <b>tidak ada di paket latihan gratis</b>, lengkap dengan pembahasan, dikerjakan dengan pengawasan seperti CAT.</p></div>
+      <p>${old && old.expires_at ? `Akses premium berakhir pada ${esc(fmtDay(old.expires_at))}. ` : ''}Akses premium membuka <b>${TO_SETS().length} Try Out eksklusif</b>: soal khusus level HOTS yang <b>tidak ada di paket latihan gratis</b>, lengkap dengan pembahasan, dikerjakan dengan pengawasan seperti CAT. Setiap selesai Try Out, Anda mendapat <b>analisis per materi</b>: materi yang sudah kuat dan yang perlu diperkuat, prioritas belajar, jarak ke ambang batas, dan perkembangan nilai dari Try Out ke Try Out.</p></div>
       <div class="price"><b>${esc(price)}</b><span>untuk ${esc(dur)} akses</span>${buy}</div></div>
     <ol class="steps small"><li>Klik <b>Beli akses premium</b> dan bayar di lynk.id.</li><li>Saat checkout, isi email <b>sama persis</b> dengan email akun ini${S.user?.email ? `: <code>${esc(S.user.email)}</code>` : ''}.</li><li>Setelah pembayaran berhasil, akses premium aktif otomatis. Muat ulang halaman ini atau masuk kembali bila belum terlihat.</li></ol>
     <details class="codealt"><summary>Punya kode akses? Masukkan di sini</summary>${codeForm()}</details>`;

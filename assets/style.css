@@ -512,3 +512,29 @@ details.codealt{margin-top:14px;border-top:1px solid var(--line);padding-top:12p
 details.codealt summary{cursor:pointer;font-weight:700;color:var(--acc);font-size:15px}
 .cdown{margin-top:10px;padding:10px 14px;border-radius:10px;background:var(--soft);border-left:4px solid var(--acc);font-size:.95em}
 .hero .cdown{background:rgba(255,255,255,.12);color:#fff;border-left-color:var(--gold,#ffc72c)}.hero .cdown b{color:#ffc72c}
+/* ---------- analisis per materi ---------- */
+.an{margin-top:18px;display:grid;gap:16px}
+.an-head{display:flex;align-items:center;gap:10px}
+.an h3{font-size:17px;margin-bottom:8px}
+.an-box{background:var(--soft);border-radius:14px;padding:14px 16px}
+.an-gap{list-style:none;display:grid;gap:8px;padding:0}
+.an-gap li{display:flex;gap:10px;align-items:flex-start}
+.an-gap .tg{flex:0 0 46px;font-weight:800;color:var(--acc)}
+.an .ok{color:var(--ok)}.an .bad{color:var(--bad)}
+.an-prio{padding-left:20px;display:grid;gap:6px}
+.an-sec{display:grid;gap:6px}
+.an-row{display:grid;grid-template-columns:minmax(150px,1.4fr) minmax(80px,1fr) 118px auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.an-nm small{display:block;color:var(--mute);font-size:13px}
+.an-bar{height:10px;border-radius:99px;background:var(--soft);overflow:hidden}
+.an-bar i{display:block;height:100%;border-radius:99px;background:var(--mute)}
+.an-row.kuat .an-bar i{background:var(--ok)}.an-row.cukup .an-bar i{background:var(--gold)}.an-row.lemah .an-bar i{background:var(--bad)}
+.an-st{font-size:13px;font-weight:700;text-align:center;padding:3px 8px;border-radius:99px;background:var(--soft)}
+.an-row.kuat .an-st{color:var(--ok)}.an-row.lemah .an-st{color:var(--bad)}
+.an-act{display:flex;gap:6px;justify-content:flex-end}
+.an-lock{display:flex;gap:14px;align-items:center;justify-content:space-between;border:2px dashed var(--gold);border-radius:14px;padding:14px 16px}
+.an-scroll{overflow-x:auto}
+.an-tr{border-collapse:collapse;width:100%;font-size:14px}
+.an-tr th,.an-tr td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+.an-tr tbody th{text-align:left;font-weight:600}
+.an-tr .up{color:var(--ok);font-weight:700}.an-tr .down{color:var(--bad);font-weight:700}
+@media (max-width:640px){.an-row{grid-template-columns:1fr auto;}.an-bar{grid-column:1/-1;order:3}.an-act{grid-column:1/-1;order:4;justify-content:flex-start}.an-lock{flex-direction:column;align-items:flex-start}}

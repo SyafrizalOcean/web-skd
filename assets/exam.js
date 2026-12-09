@@ -129,9 +129,9 @@ function scoreSKD() {
     const idx = X.items.map((t, i) => t.q.k === k ? i : -1).filter(i => i > -1); if (!idx.length) continue;
     let v = 0, ok = 0, empty = 0;
     for (const i of idx) {
-      const q = X.items[i].q, a = X.ans[i], tg = (tags[k + ' · ' + (q.t || '-')] ||= { n: 0, ok: 0 }); tg.n++;
+      const q = X.items[i].q, a = X.ans[i], tg = (tags[k + ' · ' + (q.t || '-')] ||= { n: 0, ok: 0, pt: 0 }); tg.n++;
       if (a === null) { empty++; continue; }
-      if (k === 'TKP') { v += q.s[a]; if (q.s[a] === 5) { ok++; tg.ok++; } } else if (a === q.a) { v += 5; ok++; tg.ok++; }
+      if (k === 'TKP') { v += q.s[a]; tg.pt += q.s[a]; if (q.s[a] === 5) { ok++; tg.ok++; } } else if (a === q.a) { v += 5; ok++; tg.ok++; }
     }
     const max = idx.length * 5, pg = idx.length === FULL[k].n ? FULL[k].pg : Math.ceil(FULL[k].pg * max / FULL[k].max);
     out[k] = { v, max, pg, ok, n: idx.length, empty, pass: v >= pg };
@@ -162,8 +162,9 @@ function finishSKD(timeout, dur) {
     note: full ? 'Garis kuning adalah ambang batas resmi formasi umum' + (ks.length === 3 ? ': TWK 65, TIU 80, TKP 166.' : ` untuk ${ks[0]}: ${out[ks[0]].pg}.`) : 'Garis kuning adalah ambang batas yang disesuaikan proporsional ke jumlah soal (dari TWK 65/150, TIU 80/175, TKP 166/225).',
     review: { items: X.items, ans: X.ans, flag: X.flag },
     again: () => X0.to ? startTO(X0.to) : startSKD(X0.sec, X0.learn, X0.shuf, X0.paket),
-    attempt: { kind: X.kind, title: X.title, score: tot, max_score: max, passed: pass, duration_sec: dur, detail: { paket: X0.paket, ...(X.proctor ? { pelanggaran: X.viol } : {}), subtes: summary.subtes, per_materi: summary.per_materi, jawaban: X.items.map((t, i) => [t.q.id, X.ans[i]]) } },
-    ai: { kind: 'SKD', summary }
+    attempt: { kind: X.kind, title: X.title, score: tot, max_score: max, passed: pass, duration_sec: dur, detail: { paket: X0.paket, ...(X.proctor ? { pelanggaran: X.viol } : {}), subtes: summary.subtes, per_materi: summary.per_materi, materi: tags, jawaban: X.items.map((t, i) => [t.q.id, X.ans[i]]) } },
+    ai: { kind: 'SKD', summary },
+    extra: el => ANALISIS.render(el, { materi: tags, out, isTO: !!X0.to, title: X.title, score: tot })
   });
 }
 function finishKOG(timeout, dur) {
