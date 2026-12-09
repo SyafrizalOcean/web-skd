@@ -186,6 +186,21 @@ function mk(R) {
       return { t: 'Penalaran matriks', q: 'Gambar manakah yang tepat untuk mengisi kotak bertanda tanya pada matriks berikut?', fig: F.matrix(grid), o: all.map(F.arrow), fo: 1, a: all.indexOf(ans),
         e: `Lihat dari dua arah. Ke kanan (antarkolom), panah berputar ${arah(dc)}. Ke bawah (antarbaris), panah berputar ${arah(dr)}. Kotak kanan bawah adalah kotak di kirinya diputar ${arah(dc)}, dan hasilnya sama dengan kotak di atasnya diputar ${arah(dr)}.` };
     },
+    /* matriks posisi: titik berpindah sudut searah jarum jam, arsiran berpola papan catur */
+    figMatriksPos() {
+      const dc = ri(1, 3), dr = pick([1, 2, 3].filter(x => x !== dc)), k0 = ri(0, 3), sh0 = ri(0, 1);
+      const k = (r, c) => (k0 + r * dr + c * dc) % 4, sh = (r, c) => (r + c + sh0) % 2 === 0;
+      const ans = [k(2, 2), sh(2, 2)], key = x => x[0] + '-' + x[1];
+      const cand = [[k(2, 1), ans[1]], [k(1, 2), ans[1]], [ans[0], !ans[1]], [(ans[0] + 1) % 4, ans[1]], [(ans[0] + 2) % 4, ans[1]], [(ans[0] + 3) % 4, !ans[1]]];
+      const seen = new Set([key(ans)]), all = [ans];
+      for (const c of cand) { if (all.length >= 5) break; if (!seen.has(key(c))) { seen.add(key(c)); all.push(c); } }
+      for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+      const grid = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) grid.push(r === 2 && c === 2 ? '?' : F.corner(k(r, c), sh(r, c)));
+      const step = n => n === 1 ? 'satu sudut' : n === 2 ? 'dua sudut' : 'tiga sudut';
+      const POS = ['kiri atas', 'kanan atas', 'kanan bawah', 'kiri bawah'];
+      return { t: 'Penalaran matriks', q: 'Gambar manakah yang tepat untuk mengisi kotak bertanda tanya pada matriks berikut?', fig: F.matrix(grid), o: all.map(x => F.corner(x[0], x[1])), fo: 1, a: all.findIndex(x => key(x) === key(ans)),
+        e: `Ada dua pola. Posisi titik: ke kanan bergeser ${step(dc)} searah jarum jam, ke bawah bergeser ${step(dr)}; maka titik di kotak kanan bawah berada di sudut ${POS[ans[0]]}. Arsiran berselang-seling seperti papan catur, sehingga kotak kanan bawah ${ans[1] ? 'berarsir' : 'tidak berarsir'}.` };
+    },
     figSudut() {
       const dir = pick([1, -1]), k0 = ri(0, 3), sh0 = R() < 0.5;
       const seq = [0, 1, 2, 3].map(i => [((k0 + dir * i) % 4 + 4) % 4, i % 2 ? !sh0 : sh0]); const ans = [((k0 + dir * 4) % 4 + 4) % 4, sh0];
@@ -205,7 +220,7 @@ const GROUPS = {
   'Soal cerita': ['kerja', 'jarak', 'diskon', 'rata', 'untung', 'umur'],
   'Perbandingan kuantitatif': ['pk'],
   Figural: ['figPanah', 'figSisi', 'figTitik', 'figSudut', 'figAnalogi'],
-  'Penalaran matriks': ['figMatriks', 'figMatriksRot', 'figMatriks']
+  'Penalaran matriks': ['figMatriks', 'figMatriksRot', 'figMatriksPos', 'figMatriks']
 };
 let uid = 0;
 /* buat n soal dari daftar topik; seed opsional agar hasil tetap */

@@ -551,3 +551,30 @@ details.codealt summary{cursor:pointer;font-weight:700;color:var(--acc);font-siz
 .ch>svg{padding:2px}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .qfig{background:#22304a}}
 :root[data-theme=dark] .qfig{background:#22304a}
+/* posisi nilai & promosi buku */
+.an-pos{position:relative;height:10px;border-radius:99px;margin:12px 0 8px;background:linear-gradient(90deg,var(--bad),var(--gold),var(--ok))}
+.an-pos i{position:absolute;top:-5px;width:4px;height:20px;border-radius:2px;background:var(--ink);transform:translateX(-2px)}
+.an-book{display:flex;gap:16px;align-items:center;padding:14px;border:2px solid var(--gold);border-radius:14px;text-decoration:none;color:inherit;background:var(--paper)}
+.an-book:hover{border-color:var(--acc)}
+.an-book img{width:96px;height:96px;border-radius:10px;flex:none;object-fit:cover}
+.an-book small{display:block;color:var(--mute);font-weight:600}
+.an-book b{display:block;font-size:17px;margin:2px 0 4px}
+.an-book p{margin-bottom:8px;color:var(--mute)}
+@media(max-width:560px){.an-book{flex-direction:column;align-items:flex-start}}
+/* ---------- halaman depan ---------- */
+.land{margin-top:28px;display:grid;gap:8px}
+.land .land-cd{margin:0}
+.land .mode{cursor:default}
+.cmp{width:100%;border-collapse:collapse}
+.cmp th,.cmp td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:center}
+.cmp td:first-child,.cmp th:first-child{text-align:left}
+.cmp th:last-child,.cmp td:last-child{background:rgb(254 185 2/.12);font-weight:700}
+.land-sample{max-height:560px;overflow:hidden;position:relative;border-radius:18px}
+.land-sample::after{content:"";position:absolute;left:0;right:0;bottom:0;height:120px;background:linear-gradient(transparent,var(--bg));pointer-events:none}
+.land-sample.open{max-height:none}.land-sample.open::after{display:none}
+.land-sample .an-act{display:none}
+.land-sample .an{margin-top:0}
+.faq{display:grid;gap:8px}
+.faq details{background:var(--paper);border:2px solid var(--line);border-radius:12px;padding:12px 16px}
+.faq summary{font-weight:700;cursor:pointer}
+.faq p{margin-top:8px;color:var(--mute)}

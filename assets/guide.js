@@ -69,6 +69,26 @@ async function home() {
     <div class="stat"><b>${best || '–'}${best ? '<small>/550</small>' : ''}</b><span>nilai SKD terbaik</span></div>
     <div class="stat"><b>${all.filter(a => a.passed).length}</b><span>simulasi lolos ambang batas</span></div></div>
     ${last ? `<p class="small mute" style="margin-top:10px">Terakhir: ${esc(last.title || last.kind)} · ${esc(fmtDate(last.created_at))}</p>` : ''}`;
+  $('homeBook').innerHTML = ANALISIS.bookHTML([]);
+  homeRec(att);
+}
+
+/* rekomendasi: 3 materi terlemah dari tes SKD terakhir yang punya data per materi */
+const REC_KINDS = ['TO', 'SKD-ALL', 'SKD-TWK', 'SKD-TIU', 'SKD-TKP'];
+async function homeRec(att) {
+  const box = $('homeRec'); box.classList.add('hide');
+  const last = (att || []).find(a => REC_KINDS.includes(a.kind)); if (!last) return;
+  let d = null; try { d = await API.attemptDetail(last.id); } catch (e) { return; }
+  if (!d || !d.materi) return;
+  const rs = ANALISIS.rows(d.materi), sk = r => r.sec === 'TKP' ? r.pt / r.n / 5 : r.ok / r.n;
+  const w = rs.filter(r => ANALISIS.status(r.sec, r) !== 'kuat').sort((a, b) => sk(a) - sk(b) || b.n - a.n).slice(0, 3);
+  if (!w.length) return;
+  const tp = r => (window.MATERI[r.sec].topik || []).find(t => t.id !== 'dasar' && t.tags.includes(r.t));
+  box.innerHTML = `<h2>Fokus belajar Anda</h2><p class="mute" style="margin-bottom:12px">Dari ${esc(d.title || 'tes terakhir')} (${esc(fmtDate(d.created_at))}). <a href="#analisis-${esc(d.id)}">Lihat analisis lengkap</a></p>
+    <div class="cards">${w.map(r => { const t = tp(r); return `<div class="mode"><span class="tag">${r.sec}</span><h3>${esc(r.sec === 'TKP' && r.t === 'TIK' ? 'Adaptasi terhadap TIK' : r.t)}</h3><p>${r.sec === 'TKP' ? 'Rata-rata ' + (r.pt / r.n).toFixed(1).replace('.', ',') + ' poin dari 5' : r.ok + ' dari ' + r.n + ' soal benar'}</p>
+      ${t ? `<div class="row" style="margin-top:auto;gap:8px"><a class="btn sm" href="#materi-${r.sec}-${t.id}">Materi</a><button type="button" class="btn sm pri" data-rec="${r.sec}|${t.id}">Latihan 10 soal</button></div>` : ''}</div>`; }).join('')}</div>`;
+  box.classList.remove('hide');
+  box.querySelectorAll('[data-rec]').forEach(b => b.onclick = () => { const [sec, id] = b.dataset.rec.split('|'), t = window.MATERI[sec].topik.find(x => x.id === id); if (t) EXAM.startTopic(sec, t.tags, t.judul); });
 }
 
 /* ---------- PANDUAN SKD ---------- */
@@ -143,5 +163,5 @@ function guide() {
   <section class="mact card"><div><h3>Siap mulai?</h3><p class="mute">Ikuti roadmap belajar 7 minggu yang progresnya terisi otomatis.</p></div><div class="row"><a class="btn pri" href="#roadmap">Buka roadmap</a><a class="btn" href="#materi">Mulai dari materi</a></div></section>`;
   $('guideBody').querySelector('.toc').onclick = e => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); const t = document.getElementById(a.getAttribute('href').slice(1)); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 }
-return { guide, road, home };
+return { guide, road, home, countdown };
 })();

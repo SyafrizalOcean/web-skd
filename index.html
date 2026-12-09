@@ -98,6 +98,47 @@
       </form>
     </section>
   </div>
+  <div class="land" id="land">
+    <p class="cdown land-cd hide" id="landCd"></p>
+    <section class="sec">
+      <h2>Yang Anda dapatkan</h2>
+      <div class="cards">
+        <div class="mode"><span class="tag">Gratis</span><h3>10 paket simulasi SKD</h3><p>1.100+ soal TWK, TIU, dan TKP sesuai kisi-kisi 2026/2027, dengan timer, penilaian sistem CAT, dan pembahasan setiap soal.</p></div>
+        <div class="mode"><span class="tag">Gratis</span><h3>Materi, roadmap, dan psikotes</h3><p>24 topik materi dengan latihan singkat, roadmap belajar yang terisi otomatis, serta psikotes kognitif, Kraepelin, kepribadian, dan menggambar.</p></div>
+        <div class="mode"><span class="tag" style="background:var(--hi);color:#0a1633">Premium</span><h3>10 Try Out + analisis per materi</h3><p>Soal eksklusif level HOTS dengan pengawasan seperti CAT. Setelah selesai, Anda tahu persis materi mana yang kuat dan mana yang perlu diperkuat.</p></div>
+      </div>
+    </section>
+    <section class="sec">
+      <h2>Gratis atau premium?</h2>
+      <div class="tbl"><table class="cmp"><thead><tr><th></th><th>Gratis</th><th>Premium</th></tr></thead><tbody>
+        <tr><td>10 paket simulasi SKD + paket acak</td><td>✓</td><td>✓</td></tr>
+        <tr><td>Materi per topik, roadmap, psikotes</td><td>✓</td><td>✓</td></tr>
+        <tr><td>Pembahasan setiap soal dan riwayat nilai</td><td>✓</td><td>✓</td></tr>
+        <tr><td>Jarak ke ambang batas dan materi terlemah</td><td>✓</td><td>✓</td></tr>
+        <tr><td>10 Try Out eksklusif level HOTS (berpengawasan)</td><td>–</td><td>✓</td></tr>
+        <tr><td>Analisis lengkap semua materi dan prioritas belajar</td><td>–</td><td>✓</td></tr>
+        <tr><td>Perkembangan nilai per materi dari Try Out ke Try Out</td><td>–</td><td>✓</td></tr>
+        <tr><td>Harga</td><td>Rp0</td><td id="landPrice">Rp35.000 / 1 tahun</td></tr>
+      </tbody></table></div>
+    </section>
+    <section class="sec">
+      <h2>Contoh analisis setelah Try Out</h2>
+      <p class="mute" style="margin-bottom:12px">Data peserta fiktif. Begini cara web membantu Anda tahu harus belajar apa selanjutnya.</p>
+      <div class="land-sample" id="landSample"></div>
+      <button type="button" class="btn" id="landSampleMore" style="margin-top:10px">Lihat contoh selengkapnya</button>
+    </section>
+    <section class="sec" id="landBook"></section>
+    <section class="sec">
+      <h2>Pertanyaan umum</h2>
+      <div class="faq">
+        <details><summary>Apakah soalnya soal resmi BKN?</summary><p>Bukan. Soal SKD resmi bersifat rahasia. Soal di sini disusun mengikuti kisi-kisi SKD CPNS 2026/2027 (KepmenPANRB Nomor 674 Tahun 2026) dengan level dan gaya yang mirip ujian sebenarnya.</p></details>
+        <details><summary>Bagaimana cara membeli akses premium?</summary><p>Daftar dan login, buka menu Try Out SKD, lalu klik tombol beli. Isi email pembayaran sama persis dengan email akun, dan akses premium aktif otomatis setelah pembayaran berhasil.</p></details>
+        <details><summary>Bisa dipakai di HP?</summary><p>Bisa. Web ini dapat dibuka di browser HP maupun laptop, tanpa perlu memasang aplikasi. Untuk Try Out, laptop atau HP dengan layar penuh paling nyaman.</p></details>
+        <details><summary>Kapan SKD CPNS 2026/2027 dilaksanakan?</summary><p>Menurut jadwal KepmenPANRB, SKD dilaksanakan 2–21 Februari 2027. Jadwal tes setiap peserta diumumkan BKN melalui SSCASN.</p></details>
+      </div>
+    </section>
+    <section class="mact card"><div><h3>Mulai latihan sekarang</h3><p class="mute">Daftar gratis, lalu langsung kerjakan simulasi pertama Anda.</p></div><div class="row"><button type="button" class="btn pri" data-land-go="daftar">Daftar gratis</button><button type="button" class="btn" data-land-go="login">Sudah punya akun? Masuk</button></div></section>
+  </div>
 </main>
 
 <!-- ============ BERANDA (DASBOR) ============ -->
@@ -108,6 +149,7 @@
   </section>
   <section class="next card" id="nextStep"></section>
   <section class="sec" id="homeStats"></section>
+  <section class="sec hide" id="homeRec"></section>
   <section class="sec">
     <h2>Mulai dari sini</h2>
     <div class="cards">
@@ -116,6 +158,7 @@
       <a class="mode" href="#latihan"><span class="tag">Langkah 3</span><h3>Uji kemampuan</h3><p>Simulasi 110 soal dalam 100 menit dengan paket tetap atau acak.</p><div class="meta">Mulai latihan</div></a>
     </div>
   </section>
+  <section class="sec" id="homeBook"></section>
 </main>
 
 <!-- ============ LATIHAN SKD ============ -->
@@ -138,6 +181,7 @@
     <div class="opts">
       <label><input type="checkbox" id="optLearn"> Mode belajar (tanpa timer, pembahasan langsung muncul)</label>
       <label><input type="checkbox" id="optShuffle" checked> Acak urutan soal dan pilihan</label>
+      <label><input type="checkbox" id="optProctor"> Mode ujian berpengawasan (layar penuh, pindah tab dicatat seperti CAT)</label>
     </div>
   </section>
 </main>

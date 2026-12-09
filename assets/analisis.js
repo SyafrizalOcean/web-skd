@@ -82,9 +82,12 @@ function histRows(h) {
 async function trend(el, cur) {
   el.innerHTML = '<p class="small mute">Memuat perkembangan Try Out…</p>';
   let h = [];
-  try { h = await API.toHistory(); } catch (e) { el.innerHTML = ''; return; }
+  if (cur.sample) h = SAMPLE.hist;
+  else try { h = await API.toHistory(); } catch (e) { el.innerHTML = ''; return; }
   h = h.filter(x => x.materi || x.per_materi).sort((x, y) => new Date(x.created_at) - new Date(y.created_at));
-  if (cur.id) {
+  if (cur.sample) {
+    // contoh: riwayat fiktif sudah lengkap
+  } else if (cur.id) {
     // membuka analisis dari riwayat: pakai Try Out sampai tes itu saja
     const k = h.findIndex(x => String(x.id) === String(cur.id));
     h = k > -1 ? h.slice(0, k + 1) : h.filter(x => new Date(x.created_at) <= new Date(cur.created_at));
@@ -116,29 +119,79 @@ async function trend(el, cur) {
 }
 
 /* ---------- tampilan utama ---------- */
-function render(el, { materi, out, isTO, title, score, id, created_at }) {
+function render(el, { materi, out, isTO, title, score, id, created_at, kind, paket, sample }) {
   const rs = rows(materi);
   if (!rs.length) return;
-  const full = isTO || !!S.premium;
+  const full = isTO || !!S.premium || !!sample;
   let h = `<section class="an card"><div class="an-head"><h2>Analisis per materi</h2>${isTO ? '<span class="tag">Premium</span>' : ''}</div>`;
   h += `<p class="mute">Status setiap materi dihitung dari jawaban Anda: <b>Kuat</b> (≥ 80% benar; TKP rata-rata ≥ 4,2), <b>Cukup</b> (60–79%; TKP 3,7–4,1), dan <b>Perlu diperkuat</b> (di bawah itu).</p>`;
-  if (!id) h += '<p class="small mute">Analisis ini tersimpan dan bisa dibuka kembali kapan saja dari menu <a href="#riwayat">Riwayat</a>.</p>';
+  if (sample) h += '<p class="msg" style="margin:0">Ini <b>contoh</b> analisis dengan data peserta fiktif, untuk memperlihatkan isi analisis Try Out premium.</p>';
+  else if (!id) h += '<p class="small mute">Analisis ini tersimpan dan bisa dibuka kembali kapan saja dari menu <a href="#riwayat">Riwayat</a>.</p>';
   h += gapHTML(out);
+  if (!sample && (kind === 'TO' || kind === 'SKD-ALL') && paket && paket !== 'A') h += '<div class="an-box an-rank hide"></div>';
   if (full) {
-    h += prioHTML(rs, out, 5) + tableHTML(rs, out) + (isTO ? '<div id="anTrend"></div>' : '');
+    h += prioHTML(rs, out, 5) + tableHTML(rs, out) + (isTO || sample ? '<div id="anTrend"></div>' : '');
   } else {
     // satu materi terlemah dari setiap subtes (paket gratis)
     const w = SEC.map(k => rs.filter(r => r.sec === k).sort((a, b) => skor(k, a) - skor(k, b) || b.n - a.n)[0]).filter(Boolean);
     h += `<div class="an-box"><h3>Materi terlemah per subtes</h3><ol class="an-prio">${w.map(r => `<li><b>${r.sec} · ${esc(label(r.sec, r.t))}</b>: ${r.sec === 'TKP' ? 'rata-rata ' + (r.pt / r.n).toFixed(1).replace('.', ',') + ' poin' : r.ok + ' dari ' + r.n + ' benar'}</li>`).join('')}</ol></div>
-      <div class="an-lock"><div><b>Buka analisis lengkap dengan Premium</b><p class="small mute">Status semua materi TWK, TIU, dan TKP, urutan prioritas belajar, perkembangan nilai antar-Try Out, plus ${APP_CONFIG.TO_COUNT || 10} Try Out eksklusif. ${esc(APP_CONFIG.PRICE || '')} untuk ${esc(APP_CONFIG.DURATION || '1 tahun')}.</p></div><a class="btn pri" href="#tryout">Lihat Premium</a></div>`;
+      <div class="an-lock"><div><b>Buka analisis lengkap dengan Premium</b><p class="small mute">Status semua materi TWK, TIU, dan TKP, urutan prioritas belajar, perkembangan nilai antar-Try Out, plus ${APP_CONFIG.TO_COUNT || 10} Try Out eksklusif. ${esc(APP_CONFIG.PRICE || '')} untuk ${esc(APP_CONFIG.DURATION || '1 tahun')}.</p></div><div class="row" style="gap:8px"><a class="btn" href="#analisis-contoh">Lihat contoh</a><a class="btn pri" href="#tryout">Lihat Premium</a></div></div>`;
   }
+  if (!sample) h += bookHTML(rs);
   el.insertAdjacentHTML('beforeend', h + '</section>');
   el.querySelectorAll('[data-lat]').forEach(b => b.onclick = () => {
     const [sec, id] = b.dataset.lat.split('|'), tp = window.MATERI[sec].topik.find(x => x.id === id);
     if (tp) EXAM.startTopic(sec, tp.tags, tp.judul);
   });
-  if (full && isTO) trend(el.querySelector('#anTrend'), { title, score, materi, id, created_at });
+  if (sample) trend(el.querySelector('#anTrend'), { sample: true });
+  else if (full && isTO) trend(el.querySelector('#anTrend'), { title, score, materi, id, created_at });
+  const rk = el.querySelector('.an-rank'); if (rk) rank(rk, kind, paket, score);
 }
+/* ---------- posisi nilai dibanding peserta lain ---------- */
+async function rank(box, kind, paket, score) {
+  const r = await API.percentile(kind, paket, score);
+  if (!r || !r.peserta) return;
+  box.classList.remove('hide');
+  if (r.peserta < 5) { box.innerHTML = `<h3>Posisi nilai Anda</h3><p class="mute">Baru ${r.peserta} peserta yang mengerjakan tes ini. Posisi nilai ditampilkan setelah minimal 5 peserta.</p>`; return; }
+  const pct = Math.round(r.di_bawah / r.peserta * 100);
+  box.innerHTML = `<h3>Posisi nilai Anda</h3><p>Nilai Anda <b>lebih tinggi dari ${pct}% peserta</b> yang mengerjakan tes ini (${r.peserta} peserta, nilai terbaik masing-masing).</p>
+    <div class="an-pos"><i style="left:${pct}%"></i></div><p class="small mute">Rata-rata peserta: ${r.rata_rata} · nilai tertinggi: ${r.tertinggi}. Dihitung dari nilai terbaik setiap peserta; tidak ada nama atau data pribadi yang ditampilkan.</p>`;
+}
+
+/* ---------- promosi buku: dikaitkan dengan materi terlemah ---------- */
+function bookHTML(rs) {
+  const url = (window.APP_CONFIG || {}).BOOK_URL; if (!url) return '';
+  const w = rs.slice().sort((a, b) => skor(a.sec, a) - skor(b.sec, b) || b.n - a.n)[0];
+  const why = w ? `Materi ${esc(label(w.sec, w.t))} dan topik lain dibahas lengkap dengan drilling soal di buku ini.` : '';
+  return `<a class="an-book" href="${esc(url)}" target="_blank" rel="noopener"><img src="assets/brand/buku-skd.jpg" alt="Sampul e-book Panduan Lolos SKD CPNS" width="96" height="96" loading="lazy"><div><small>E-book HidayatBelajar</small><b>Panduan Lolos SKD CPNS Edisi 2026/2027</b><p class="small">${why} 528 halaman, 1.880+ soal dan pembahasan, 10 paket Try Out, bonus strategi belajar 30 hari.</p><span class="btn sm pri">Lihat e-book</span></div></a>`;
+}
+
+/* ---------- contoh analisis (data fiktif) untuk calon pembeli ---------- */
+const SAMPLE = (() => {
+  const m = (n, ok, pt = 0) => ({ n, ok, pt });
+  const cur = {
+    'TWK · Pancasila': m(5, 4), 'TWK · UUD 1945': m(6, 3), 'TWK · NKRI': m(3, 2), 'TWK · Bhinneka Tunggal Ika': m(2, 2), 'TWK · Sejarah': m(4, 2),
+    'TWK · Nasionalisme': m(3, 3), 'TWK · Integritas': m(3, 2), 'TWK · Bela Negara': m(2, 1), 'TWK · Bahasa Negara': m(2, 1),
+    'TIU · Penalaran induktif': m(5, 2), 'TIU · Silogisme': m(4, 3), 'TIU · Analitis': m(5, 2), 'TIU · Berhitung': m(3, 3), 'TIU · Deret': m(3, 2),
+    'TIU · Perbandingan kuantitatif': m(3, 2), 'TIU · Soal cerita': m(5, 3), 'TIU · Figural': m(4, 2), 'TIU · Penalaran matriks': m(3, 1),
+    'TKP · Pelayanan publik': m(8, 4, 34), 'TKP · Jejaring kerja': m(7, 3, 28), 'TKP · Sosial budaya': m(7, 4, 30), 'TKP · TIK': m(8, 2, 29),
+    'TKP · Profesionalisme': m(8, 5, 35), 'TKP · Anti radikalisme': m(7, 5, 32)
+  };
+  const tw = 20, ti = 20, tk = 188; // benar TWK, benar TIU, poin TKP (konsisten dengan data per materi di atas)
+  const out = { TWK: { v: tw * 5, max: 150, pg: 65, ok: tw, n: 30, pass: true }, TIU: { v: ti * 5, max: 175, pg: 80, ok: ti, n: 35, pass: true }, TKP: { v: tk, max: 225, pg: 166, ok: 23, n: 45, pass: true } };
+  const shift = (d) => Object.fromEntries(Object.entries(cur).map(([k, x]) => [k, { n: x.n, ok: Math.max(0, Math.min(x.n, x.ok - (d[k] || 0))), pt: x.pt ? Math.max(x.n, x.pt - (d[k] || 0) * 3) : 0 }]));
+  const hist = [
+    { title: 'Try Out 1', score: 318, materi: shift({ 'TWK · UUD 1945': 2, 'TIU · Penalaran induktif': 1, 'TIU · Analitis': 2, 'TIU · Deret': 1, 'TKP · TIK': 1, 'TKP · Jejaring kerja': 1, 'TWK · Sejarah': 1 }) },
+    { title: 'Try Out 2', score: 347, materi: shift({ 'TWK · UUD 1945': 1, 'TIU · Analitis': 1, 'TIU · Penalaran matriks': -1, 'TKP · TIK': 1 }) },
+    { title: 'Try Out 3', score: tw * 5 + ti * 5 + tk, materi: cur }
+  ].map((x, i) => ({ ...x, created_at: new Date(Date.UTC(2026, 11, 1 + i * 3)).toISOString() }));
+  return { materi: cur, out, hist, score: tw * 5 + ti * 5 + tk };
+})();
+function sample(el) {
+  el.innerHTML = '';
+  render(el, { materi: SAMPLE.materi, out: SAMPLE.out, isTO: true, title: 'Contoh Try Out', score: SAMPLE.score, sample: true });
+}
+
 /* ---------- membuka kembali analisis dari riwayat ---------- */
 const FULLN = { TWK: { n: 30, pg: 65 }, TIU: { n: 35, pg: 80 }, TKP: { n: 45, pg: 166 } };
 function outFromDetail(subtes) {
@@ -162,6 +215,14 @@ function materiFromDetail(a) {
 }
 async function openAttempt(id) {
   const el = document.getElementById('analBody');
+  const back = document.querySelector('#vAnal .row a');
+  if (back) { back.href = id === 'contoh' ? '#tryout' : '#riwayat'; back.textContent = id === 'contoh' ? '← Kembali ke Try Out' : '← Kembali ke riwayat'; }
+  if (id === 'contoh') {
+    el.innerHTML = `<section class="verdict"><div><h1>Contoh analisis Try Out</h1><p>Data peserta fiktif · begini tampilan analisis setelah Anda menyelesaikan Try Out premium</p></div><div class="total">${SAMPLE.score}<small>dari 550 poin</small></div></section>`;
+    const box = document.createElement('div'); el.appendChild(box); sample(box);
+    if (!S.premium) el.insertAdjacentHTML('beforeend', `<div class="an-lock" style="margin-top:18px"><div><b>Dapatkan analisis ini untuk hasil Anda sendiri</b><p class="small mute">${APP_CONFIG.TO_COUNT || 10} Try Out eksklusif + analisis per materi. ${esc(APP_CONFIG.PRICE || '')} untuk ${esc(APP_CONFIG.DURATION || '1 tahun')}.</p></div><a class="btn pri" href="#tryout">Buka akses premium</a></div>`);
+    return;
+  }
   el.innerHTML = '<p class="mute"><span class="spin"></span> Memuat analisis…</p>';
   let a = null;
   try { a = await API.attemptDetail(id); } catch (e) { el.innerHTML = `<p class="msg err">${esc(e.message)}</p>`; return; }
@@ -174,7 +235,7 @@ async function openAttempt(id) {
   el.innerHTML = h;
   if (!ks.length || !Object.keys(materi).length) { el.insertAdjacentHTML('beforeend', '<div class="card" style="margin-top:18px"><p class="mute">Tes ini dikerjakan sebelum fitur analisis per materi tersedia, sehingga rincian per materinya tidak tercatat.</p></div>'); return; }
   if (!a.materi) el.insertAdjacentHTML('beforeend', '<p class="small mute" style="margin-top:10px">Tes ini dikerjakan sebelum pencatatan lengkap per materi, jadi analisis aspek TKP tidak tersedia.</p>');
-  render(el, { materi, out, isTO: a.kind === 'TO', title: a.title, score: a.score, id: a.id, created_at: a.created_at });
+  render(el, { materi, out, isTO: a.kind === 'TO', title: a.title, score: a.score, id: a.id, created_at: a.created_at, kind: a.kind, paket: a.paket });
 }
-return { render, rows, status, openAttempt };
+return { render, rows, status, openAttempt, sample, bookHTML };
 })();

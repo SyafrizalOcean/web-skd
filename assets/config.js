@@ -14,5 +14,7 @@ window.APP_CONFIG = {
   TO_COUNT: 10,
   /* jadwal SKD CPNS TA 2026 (KepmenPANRB 674/2026); dipakai untuk hitung mundur di Roadmap dan Panduan */
   SKD_START: '2027-02-02',
-  SKD_END: '2027-02-21'
+  SKD_END: '2027-02-21',
+  /* e-book Panduan Lolos SKD CPNS (dipromosikan di beranda, halaman depan, dan halaman hasil) */
+  BOOK_URL: 'https://lynk.id/hidayatsyafrizal/vodxwgozdo70'
 };

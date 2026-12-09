@@ -161,10 +161,10 @@ function finishSKD(timeout, dur) {
     total: tot, totalSub: `dari ${max} poin`, rows,
     note: full ? 'Garis kuning adalah ambang batas resmi formasi umum' + (ks.length === 3 ? ': TWK 65, TIU 80, TKP 166.' : ` untuk ${ks[0]}: ${out[ks[0]].pg}.`) : 'Garis kuning adalah ambang batas yang disesuaikan proporsional ke jumlah soal (dari TWK 65/150, TIU 80/175, TKP 166/225).',
     review: { items: X.items, ans: X.ans, flag: X.flag },
-    again: () => X0.to ? startTO(X0.to) : startSKD(X0.sec, X0.learn, X0.shuf, X0.paket),
+    again: () => X0.to ? startTO(X0.to) : startSKD(X0.sec, X0.learn, X0.shuf, X0.paket, X0.proctor),
     attempt: { kind: X.kind, title: X.title, score: tot, max_score: max, passed: pass, duration_sec: dur, detail: { paket: X0.paket, ...(X.proctor ? { pelanggaran: X.viol } : {}), subtes: summary.subtes, per_materi: summary.per_materi, materi: tags, jawaban: X.items.map((t, i) => [t.q.id, X.ans[i]]) } },
     ai: { kind: 'SKD', summary },
-    extra: el => ANALISIS.render(el, { materi: tags, out, isTO: !!X0.to, title: X.title, score: tot })
+    extra: el => ANALISIS.render(el, { materi: tags, out, isTO: !!X0.to, title: X.title, score: tot, kind: X.kind, paket: X0.paket })
   });
 }
 function finishKOG(timeout, dur) {
@@ -186,12 +186,18 @@ function finishKOG(timeout, dur) {
 
 /* ---------- mulai ---------- */
 let X0 = {};
-function startSKD(sec, learn, shuf, paket = '1') {
-  X0 = { sec, learn, shuf, paket };
-  const sections = sec === 'ALL' ? ['TWK', 'TIU', 'TKP'] : [sec];
-  const qs = sections.flatMap(k => { const g = paketQs(paket, k); return shuf ? shuffle(g) : g; });
-  const items = wrap(qs, shuf);
-  run({ mode: 'SKD', kind: 'SKD-' + sec, title: (sec === 'ALL' ? 'Simulasi SKD lengkap' : NAME[sec]) + ' · ' + PNAME(paket), sections, items, learn, timeSec: Math.round(items.length * 100 * 60 / 110) });
+function startSKD(sec, learn, shuf, paket = '1', proctor = false) {
+  proctor = proctor && !learn; // mode belajar tidak memakai pengawasan
+  const go = () => {
+    X0 = { sec, learn, shuf, paket, proctor };
+    const sections = sec === 'ALL' ? ['TWK', 'TIU', 'TKP'] : [sec];
+    const qs = sections.flatMap(k => { const g = paketQs(paket, k); return shuf ? shuffle(g) : g; });
+    const items = wrap(qs, shuf);
+    run({ mode: 'SKD', kind: 'SKD-' + sec, title: (sec === 'ALL' ? 'Simulasi SKD lengkap' : NAME[sec]) + ' · ' + PNAME(paket), sections, items, learn, proctor, timeSec: Math.round(items.length * 100 * 60 / 110) });
+  };
+  if (!proctor) return go();
+  const fs = PROC.canFs();
+  ask('Mulai mode ujian?', `${fs ? 'Tes berjalan dalam layar penuh. ' : ''}Pindah tab, membuka aplikasi lain${fs ? ', atau keluar dari layar penuh' : ''} dicatat sebagai pelanggaran, seperti Try Out. Pada pelanggaran ke-3, tes otomatis dikumpulkan.`, () => { if (fs) PROC.enterFs(); go(); }, 'Mulai', 'Batal');
 }
 /* Try Out: simulasi lengkap dengan pengawasan (premium) */
 /* soal satu set Try Out: soal tulisan khusus + soal figural dari generator dengan seed tetap */

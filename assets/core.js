@@ -81,9 +81,15 @@ const API = {
   },
   /* satu riwayat tes untuk dibuka kembali analisisnya (tanpa daftar jawaban) */
   async attemptDetail(id) {
-    if (!ONLINE) { const a = local.get('demoAttempts', []).find(r => String(r.id) === String(id)); return a ? { ...a, subtes: a.detail?.subtes, materi: a.detail?.materi, per_materi: a.detail?.per_materi, pelanggaran: a.detail?.pelanggaran } : null; }
-    const { data, error } = await sb.from('attempts').select('id,kind,title,score,max_score,passed,duration_sec,created_at,subtes:detail->subtes,materi:detail->materi,per_materi:detail->per_materi,pelanggaran:detail->pelanggaran').eq('id', id).eq('user_id', S.user.id).maybeSingle();
+    if (!ONLINE) { const a = local.get('demoAttempts', []).find(r => String(r.id) === String(id)); return a ? { ...a, paket: a.detail?.paket, subtes: a.detail?.subtes, materi: a.detail?.materi, per_materi: a.detail?.per_materi, pelanggaran: a.detail?.pelanggaran } : null; }
+    const { data, error } = await sb.from('attempts').select('id,kind,title,score,max_score,passed,duration_sec,created_at,paket:detail->>paket,subtes:detail->subtes,materi:detail->materi,per_materi:detail->per_materi,pelanggaran:detail->pelanggaran').eq('id', id).eq('user_id', S.user.id).maybeSingle();
     if (error) throw error; return data;
+  },
+  /* posisi nilai dibanding peserta lain pada tes yang sama (angka gabungan saja; fungsi SQL skd_percentile) */
+  async percentile(kind, paket, score) {
+    if (!ONLINE) return null;
+    const { data, error } = await sb.rpc('skd_percentile', { p_kind: kind, p_paket: String(paket), p_score: score });
+    if (error) return null; return data;
   },
   /* riwayat Try Out untuk analisis perkembangan (hanya kolom ringkas dari detail) */
   async toHistory() {
@@ -207,6 +213,22 @@ const THEME = (() => {
   apply();
   return { set, get, isDark };
 })();
+/* ---------- halaman depan untuk pengunjung yang belum login ---------- */
+let landDone = false;
+function paintLanding() {
+  if (landDone || !window.ANALISIS) return; landDone = true;
+  const C = window.APP_CONFIG || {};
+  $('landPrice').textContent = `${C.PRICE || 'Rp35.000'} / ${C.DURATION || '1 tahun'}`;
+  const cd = window.GUIDE && GUIDE.countdown && GUIDE.countdown();
+  if (cd && cd.text) { $('landCd').innerHTML = cd.text; $('landCd').classList.remove('hide'); }
+  ANALISIS.sample($('landSample'));
+  $('landBook').innerHTML = ANALISIS.bookHTML([]);
+  $('landSampleMore').onclick = () => { const open = $('landSample').classList.toggle('open'); $('landSampleMore').textContent = open ? 'Ringkas kembali' : 'Lihat contoh selengkapnya'; };
+  document.querySelectorAll('[data-land-go]').forEach(b => b.onclick = () => {
+    const t = document.querySelector(`#authTabs [data-t="${b.dataset.landGo}"]`); if (t) t.click();
+    document.querySelector('#vAuth .auth').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+}
 /* jenis tes SKD yang menyimpan nilai per materi dan bisa dibuka analisisnya dari riwayat */
 const ANA_KINDS = ['TO', 'SKD-ALL', 'SKD-TWK', 'SKD-TIU', 'SKD-TKP'];
 const PAGES = { beranda: 'vHome', riwayat: 'vHist', analisis: 'vAnal', akun: 'vAcc', admin: 'vAdmin', masuk: 'vAuth', materi: 'vMateri', latihan: 'vLatihan', psikotes: 'vPsi', panduan: 'vGuide', roadmap: 'vRoad', tryout: 'vTO' };
@@ -215,7 +237,7 @@ function setHash(h) { if (location.hash !== '#' + h) { skipHash = true; location
 function go(page) { if (location.hash !== '#' + page) { skipHash = true; location.hash = page; } route(page); }
 function route(page) {
   page = page || location.hash.slice(1) || 'beranda';
-  if (!S.user) { show('vAuth'); return; }
+  if (!S.user) { paintLanding(); show('vAuth'); return; }
   if (S.busy) { // sedang tes
     ask('Tinggalkan tes?', 'Jawaban pada tes yang sedang berjalan tidak akan disimpan.', () => { S.busy.stop && S.busy.stop(); S.busy = null; route(page); }, 'Tinggalkan', 'Lanjutkan tes');
     skipHash = true; location.hash = 'tes'; return;
@@ -359,7 +381,7 @@ function premBox() {
       (left !== null && left <= 30 ? `<p class="small" style="margin-top:10px">Masa aktif hampir habis. Kode baru akan menambah ${esc(dur)} dari tanggal berakhir.</p>${codeForm()}` : '');
   }
   return `<div class="pricebar"><div><h3>${old ? 'Masa aktif premium Anda telah berakhir' : 'Buka akses Try Out'}</h3>
-      <p>${old && old.expires_at ? `Akses premium berakhir pada ${esc(fmtDay(old.expires_at))}. ` : ''}Akses premium membuka <b>${TO_SETS().length} Try Out eksklusif</b>: soal khusus level HOTS yang <b>tidak ada di paket latihan gratis</b>, lengkap dengan pembahasan, dikerjakan dengan pengawasan seperti CAT. Setiap selesai Try Out, Anda mendapat <b>analisis per materi</b>: materi yang sudah kuat dan yang perlu diperkuat, prioritas belajar, jarak ke ambang batas, dan perkembangan nilai dari Try Out ke Try Out.</p></div>
+      <p>${old && old.expires_at ? `Akses premium berakhir pada ${esc(fmtDay(old.expires_at))}. ` : ''}Akses premium membuka <b>${TO_SETS().length} Try Out eksklusif</b>: soal khusus level HOTS yang <b>tidak ada di paket latihan gratis</b>, lengkap dengan pembahasan, dikerjakan dengan pengawasan seperti CAT. Setiap selesai Try Out, Anda mendapat <b>analisis per materi</b>: materi yang sudah kuat dan yang perlu diperkuat, prioritas belajar, jarak ke ambang batas, posisi nilai dibanding peserta lain, dan perkembangan nilai dari Try Out ke Try Out. <a href="#analisis-contoh"><b>Lihat contoh analisisnya</b></a></p></div>
       <div class="price"><b>${esc(price)}</b><span>untuk ${esc(dur)} akses</span>${buy}</div></div>
     <ol class="steps small"><li>Klik <b>Beli akses premium</b> dan bayar di lynk.id.</li><li>Saat checkout, isi email <b>sama persis</b> dengan email akun ini${S.user?.email ? `: <code>${esc(S.user.email)}</code>` : ''}.</li><li>Setelah pembayaran berhasil, akses premium aktif otomatis. Muat ulang halaman ini atau masuk kembali bila belum terlihat.</li></ol>
     <details class="codealt"><summary>Punya kode akses? Masukkan di sini</summary>${codeForm()}</details>`;
@@ -381,9 +403,12 @@ $('toList').onclick = (e) => {
   EXAM.startTO(b.dataset.to);
 };
 $('ljkArt').innerHTML = Array.from({ length: 15 }, (_, i) => { const f = (i * 7 + 3) % 5; return `<div class="r"><span>${i + 1}</span>${[0, 1, 2, 3, 4].map(j => `<i class="${i < 11 && j === f ? 'f' : ''}"></i>`).join('')}</div>`; }).join('');
+/* mode belajar dan mode ujian berpengawasan tidak bisa dipakai bersamaan */
+$('optLearn').addEventListener('change', () => { if ($('optLearn').checked) $('optProctor').checked = false; });
+$('optProctor').addEventListener('change', () => { if ($('optProctor').checked) $('optLearn').checked = false; });
 document.querySelectorAll('[data-start]').forEach(b => b.onclick = () => {
   const m = b.dataset.start, learn = $('optLearn').checked, shuf = $('optShuffle').checked;
-  if (m.startsWith('SKD')) EXAM.startSKD(m.slice(4), learn, shuf, S.paket || '1');
+  if (m.startsWith('SKD')) EXAM.startSKD(m.slice(4), learn, shuf, S.paket || '1', $('optProctor') && $('optProctor').checked);
   else if (m === 'KOG') EXAM.startKOG(learn, shuf);
   else if (m === 'KRA') PSI.kraepelin();
   else if (m === 'DISC') PSI.disc();
