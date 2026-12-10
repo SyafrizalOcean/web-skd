@@ -601,3 +601,7 @@ table.rk tr.gap td{text-align:center;color:var(--mute);padding:2px}
 .prose .tw{overflow-x:auto;margin:8px 0 12px;-webkit-overflow-scrolling:touch}
 .prose .tw table{margin:0}
 @media(max-width:640px){.prose .tw table{min-width:520px}.prose td,.prose th{font-size:14px;padding:8px 10px}}
+/* peringkat di halaman hasil Try Out */
+.rrank{margin-top:18px}
+.rrank .rhead{margin:0 0 12px;padding:0;border:0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.rrank .rhead h2{font-size:22px}

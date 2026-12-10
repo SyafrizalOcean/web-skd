@@ -270,7 +270,9 @@ const RESULT = (() => {
     document.querySelector('#vResult section.ai').classList.toggle('hide', !useAI);
     $('aiOut').innerHTML = ''; $('aiBtn').classList.add('hide');
     setHash('hasil'); show('vResult');
-    save().then(() => { if (useAI) runAI(); });
+    const isTO = r.kind === 'TO', rk = $('rRank');
+    rk.classList.toggle('hide', !isTO); rk.innerHTML = isTO ? '<p class="mute small"><span class="spin"></span> Menyimpan nilai dan memuat peringkat…</p>' : '';
+    save().then(() => { if (isTO) APP.paintRank(rk, { compact: true, limit: 10, score: R.attempt && R.attempt.score }); if (useAI) runAI(); });
   }
   async function save() {
     try { R.id = await API.saveAttempt(R.attempt); }

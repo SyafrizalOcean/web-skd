@@ -410,15 +410,21 @@ async function paintTO() {
   paintRank();
 }
 /* papan peringkat gabungan Try Out */
-async function paintRank() {
-  const box = $('toRank');
-  if (!ONLINE) { box.innerHTML = '<p class="mute small">Peringkat tampil setelah web terhubung ke Supabase.</p>'; return; }
-  box.innerHTML = '<p class="mute small"><span class="spin"></span> Memuat peringkat…</p>';
-  let r; try { r = await API.leaderboard(20); } catch (e) { box.innerHTML = '<p class="mute small">Peringkat belum bisa dimuat. Coba muat ulang halaman.</p>'; return; }
-  if (!r || !r.peserta) { box.innerHTML = '<p class="mute small">Belum ada peserta yang menyelesaikan Try Out. Jadilah yang pertama di papan peringkat!</p>'; return; }
-  const me = r.saya, inTop = (r.top || []).some(x => x.saya);
+/* papan peringkat Try Out; dipakai di halaman Try Out dan di halaman hasil (o.score = nilai TO yang baru dikerjakan) */
+async function paintRank(box = $('toRank'), o = {}) {
+  if (!box) return;
+  const head = o.compact ? `<div class="rhead"><h2>Peringkat Try Out</h2><a class="btn sm" href="#tryout">Lihat peringkat lengkap</a></div>` : '';
+  if (!ONLINE) { box.innerHTML = head + '<p class="mute small">Peringkat tampil setelah web terhubung ke Supabase.</p>'; return; }
+  box.innerHTML = head + '<p class="mute small"><span class="spin"></span> Memuat peringkat…</p>';
+  let r; try { r = await API.leaderboard(o.limit || 20); } catch (e) { box.innerHTML = head + '<p class="mute small">Peringkat belum bisa dimuat. Coba muat ulang halaman.</p>'; return; }
+  if (!r || !r.peserta) { box.innerHTML = head + '<p class="mute small">Belum ada peserta yang menyelesaikan Try Out. Jadilah yang pertama di papan peringkat!</p>'; return; }
+  const me = r.saya, inTop = (r.top || []).some(x => x.saya), admin = S.profile && S.profile.role === 'admin';
   const row = x => `<tr class="${x.saya ? 'rk-me' : ''}"><td class="n rk-pos" data-l="Peringkat">${x.pos <= 3 ? `<span class="medal m${x.pos}">${x.pos}</span>` : x.pos}</td><td data-l="Peserta">${esc(x.nama)}${x.saya ? ' <small class="rk-you">Anda</small>' : ''}</td><td class="n" data-l="Nilai"><b>${esc(x.nilai)}</b></td><td data-l="Try Out">${esc(x.to || '')}</td><td data-l="Ambang">${x.lolos ? '<b style="color:var(--ok)">Lolos</b>' : '<span class="mute">Belum</span>'}</td></tr>`;
-  box.innerHTML = `<div class="rk-head"><div><b>${r.peserta}</b><small>peserta</small></div>${me ? `<div><b>#${me.pos}</b><small>posisi Anda</small></div><div><b>${esc(me.nilai)}</b><small>nilai terbaik Anda</small></div>` : `<div class="rk-cta">${S.premium ? 'Kerjakan satu Try Out untuk masuk papan peringkat.' : 'Buka akses premium untuk ikut bersaing di papan peringkat.'}</div>`}</div>
+  const cta = admin ? 'Akun admin tidak dihitung di papan peringkat.' : S.premium ? 'Kerjakan satu Try Out untuk masuk papan peringkat.' : 'Buka akses premium untuk ikut bersaing di papan peringkat.';
+  let note = '';
+  if (o.score != null && me) note = +o.score < +me.nilai ? `Nilai Try Out ini <b>${esc(o.score)}</b>. Peringkat memakai nilai terbaik Anda, yaitu <b>${esc(me.nilai)}</b>.` : `Nilai Try Out ini menjadi nilai terbaik Anda dan dipakai di peringkat.`;
+  box.innerHTML = head + `<div class="rk-head">${me ? `<div><b>#${me.pos}</b><small>posisi Anda dari ${r.peserta} peserta</small></div><div><b>${esc(me.nilai)}</b><small>nilai terbaik Anda</small></div>${me.pos > 1 && r.top && r.top[0] ? `<div><b>${Math.max(0, r.top[0].nilai - me.nilai)}</b><small>poin lagi ke peringkat 1</small></div>` : ''}` : `<div><b>${r.peserta}</b><small>peserta</small></div><div class="rk-cta">${cta}</div>`}</div>
+    ${note ? `<p class="small" style="margin-bottom:10px">${note}</p>` : ''}
     <div class="tbl"><table class="rk"><thead><tr><th class="n">#</th><th>Peserta</th><th class="n">Nilai</th><th>Try Out</th><th>Ambang</th></tr></thead><tbody>${r.top.map(row).join('')}${me && !inTop ? `<tr class="gap"><td colspan="5">…</td></tr>` + row({ ...me, saya: true }) : ''}</tbody></table></div>
     <p class="small mute" style="margin-top:8px">Dihitung dari nilai tertinggi setiap peserta di semua Try Out (maks. 550). Nilai sama mendapat peringkat sama. Atur cara nama Anda tampil di <a href="#akun">halaman Akun</a>.</p>`;
 }
@@ -522,5 +528,5 @@ async function boot() {
   else { paintNav(); show('vAuth'); if (urlErr) authMsg('Tautan tidak valid atau sudah kedaluwarsa (' + esc(decodeURIComponent(urlErr[1].replace(/\+/g, ' '))) + '). Silakan minta tautan baru.', 'err'); }
 }
 
-return { $, esc, shuffle, fmtTime, fmtDate, toast, md, ask, local, API, S, show, go, route, setHash, KIND, boot, withBtn, loadBanks };
+return { $, esc, shuffle, fmtTime, fmtDate, toast, md, ask, local, API, S, show, go, route, setHash, KIND, boot, withBtn, loadBanks, paintRank };
 })();
