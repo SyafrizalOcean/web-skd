@@ -410,6 +410,39 @@ async function paintTO() {
   paintRank();
 }
 /* papan peringkat gabungan Try Out */
+/* kalimat motivasi sesuai posisi; me = {pos, nilai}, total = jumlah peserta (termasuk me) */
+function rankMsg(r, me, total) {
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const top = (r.top || []).filter(x => !x.saya), v = +me.nilai, pos = me.pos;
+  const tie = top.filter(x => +x.nilai === v).length;
+  const below = Math.max(0, total - pos - tie), pct = Math.max(1, Math.ceil(pos / total * 100));
+  // peserta tepat di atas hanya diketahui bila daftar teratas mencapai posisi Anda
+  const above = top.length >= pos - 1 ? top.filter(x => +x.nilai > v).sort((x, y) => x.nilai - y.nilai)[0] : null;
+  const next = top.filter(x => +x.nilai < v).sort((x, y) => y.nilai - x.nilai)[0]; // tepat di bawah
+  const lastTop = top.length ? top[top.length - 1] : null, first = top.find(x => x.pos === 1);
+  const L = [];
+  let h;
+  if (total === 1) h = pick(['Anda peserta pertama di papan peringkat!', 'Papan peringkat dibuka oleh Anda. Pertahankan posisi ini!']);
+  else if (pos === 1 && tie) h = pick([`Anda berbagi puncak dengan ${tie} peserta lain!`, `Peringkat 1, tetapi belum sendirian. Satu poin lagi membuat Anda unggul sendiri.`]);
+  else if (pos === 1) h = pick(['Anda di puncak papan peringkat!', 'Peringkat 1! Semua peserta lain ada di belakang Anda.', 'Juara sementara. Sekarang tugas Anda mempertahankannya.']);
+  else if (pos <= 3) h = pick([`Medali ${pos === 2 ? 'perak' : 'perunggu'}! Anda di peringkat ${pos}.`, `Peringkat ${pos}, sudah di podium!`, `Anda masuk tiga besar, tepatnya peringkat ${pos}.`]);
+  else if (pos <= 10) h = pick([`Anda masuk 10 besar, di peringkat ${pos}.`, `Peringkat ${pos}. Podium tinggal beberapa langkah lagi.`, `Selamat, nama Anda ada di 10 besar!`]);
+  else if (pct <= 25) h = pick([`Anda masuk ${pct}% peserta teratas.`, `Peringkat ${pos}, sudah di kelompok atas.`]);
+  else if (pct <= 50) h = pick([`Anda masuk ${pct}% peserta teratas.`, `Peringkat ${pos}. Separuh peserta sudah Anda lewati.`]);
+  else h = pick([`Peringkat ${pos} dari ${total}. Setiap Try Out adalah kesempatan naik.`, `Perjalanan dimulai dari peringkat ${pos}. Ayo kejar!`, `Masih banyak ruang untuk naik dari peringkat ${pos}.`]);
+  if (below > 0) L.push(pick([`Anda mengungguli <b>${below}</b> peserta lain.`, `Sudah <b>${below}</b> peserta berada di bawah Anda.`, `Nilai Anda lebih tinggi dari <b>${below}</b> peserta.`]));
+  if (pos === 1 && !tie && next) L.push(pick([`Unggul <b>${v - next.nilai}</b> poin dari peringkat 2.`, `Jarak Anda dengan peringkat 2: <b>${v - next.nilai}</b> poin. Jaga jarak ini!`]));
+  if (above) {
+    const g = above.nilai - v;
+    L.push(pick([`Anda hanya berjarak <b>${g}</b> poin dari peringkat ${above.pos}.`, `<b>${g}</b> poin lagi untuk menyalip peringkat ${above.pos}.`, `Tambah <b>${g}</b> poin dan Anda naik ke peringkat ${above.pos}.`]) + (g <= 5 ? ' Cukup satu soal TWK/TIU benar lagi!' : g <= 25 ? ` Setara ${Math.ceil(g / 5)} soal TWK/TIU benar lagi.` : ''));
+  } else if (pos > 1 && lastTop && +lastTop.nilai > v) {
+    L.push(pick([`Butuh <b>${lastTop.nilai - v}</b> poin lagi untuk masuk ${top.length} besar.`, `Jarak ke ${top.length} besar: <b>${lastTop.nilai - v}</b> poin.`]));
+  }
+  if (first && pos > 3 && (!above || above.pos !== 1)) L.push(`Puncak papan peringkat ada di <b>${first.nilai}</b> poin, selisih ${first.nilai - v} dari Anda.`);
+  if (me.lolos === false) L.push(pick(['Fokus dulu lolos ketiga ambang batas; peringkat akan ikut naik.', 'Catatan: nilai terbaik Anda belum lolos semua ambang batas. Itu target berikutnya.']));
+  else if (me.lolos) L.push(pick(['Nilai terbaik Anda sudah lolos semua ambang batas.', 'Ambang batas aman. Sekarang tinggal bersaing di peringkat.']));
+  return `<div class="rk-msg"><b>${h}</b>${L.length ? '<ul>' + L.map(x => `<li>${x}</li>`).join('') + '</ul>' : ''}</div>`;
+}
 /* papan peringkat Try Out; dipakai di halaman Try Out dan di halaman hasil (o.score = nilai TO yang baru dikerjakan) */
 async function paintRank(box = $('toRank'), o = {}) {
   if (!box) return;
@@ -421,10 +454,17 @@ async function paintRank(box = $('toRank'), o = {}) {
   const me = r.saya, inTop = (r.top || []).some(x => x.saya), admin = S.profile && S.profile.role === 'admin';
   const row = x => `<tr class="${x.saya ? 'rk-me' : ''}"><td class="n rk-pos" data-l="Peringkat">${x.pos <= 3 ? `<span class="medal m${x.pos}">${x.pos}</span>` : x.pos}</td><td data-l="Peserta">${esc(x.nama)}${x.saya ? ' <small class="rk-you">Anda</small>' : ''}</td><td class="n" data-l="Nilai"><b>${esc(x.nilai)}</b></td><td data-l="Try Out">${esc(x.to || '')}</td><td data-l="Ambang">${x.lolos ? '<b style="color:var(--ok)">Lolos</b>' : '<span class="mute">Belum</span>'}</td></tr>`;
   const cta = admin ? 'Akun admin tidak dihitung di papan peringkat.' : S.premium ? 'Kerjakan satu Try Out untuk masuk papan peringkat.' : 'Buka akses premium untuk ikut bersaing di papan peringkat.';
-  let note = '';
-  if (o.score != null && me) note = +o.score < +me.nilai ? `Nilai Try Out ini <b>${esc(o.score)}</b>. Peringkat memakai nilai terbaik Anda, yaitu <b>${esc(me.nilai)}</b>.` : `Nilai Try Out ini menjadi nilai terbaik Anda dan dipakai di peringkat.`;
+  let note = '', msg = '';
+  if (me) {
+    msg = rankMsg(r, me, r.peserta);
+    if (o.score != null) note = +o.score < +me.nilai ? `Nilai Try Out ini <b>${esc(o.score)}</b>. Peringkat memakai nilai terbaik Anda, yaitu <b>${esc(me.nilai)}</b>.` : `Nilai Try Out ini menjadi nilai terbaik Anda dan dipakai di peringkat.`;
+  } else if (admin && o.score != null) {
+    // pratinjau untuk admin: posisi seandainya nilai ini dihitung (akurat bila masuk daftar teratas)
+    const v = +o.score, pos = 1 + (r.top || []).filter(x => +x.nilai > v).length + ((r.top || []).length < r.peserta && (r.top || []).every(x => +x.nilai > v) ? r.peserta - r.top.length : 0);
+    msg = `<p class="small mute" style="margin-bottom:6px">Pratinjau admin: seandainya nilai ${esc(v)} ini dihitung, peserta akan melihat pesan seperti ini.</p>` + rankMsg(r, { pos, nilai: v, lolos: false }, r.peserta + 1);
+  }
   box.innerHTML = head + `<div class="rk-head">${me ? `<div><b>#${me.pos}</b><small>posisi Anda dari ${r.peserta} peserta</small></div><div><b>${esc(me.nilai)}</b><small>nilai terbaik Anda</small></div>${me.pos > 1 && r.top && r.top[0] ? `<div><b>${Math.max(0, r.top[0].nilai - me.nilai)}</b><small>poin lagi ke peringkat 1</small></div>` : ''}` : `<div><b>${r.peserta}</b><small>peserta</small></div><div class="rk-cta">${cta}</div>`}</div>
-    ${note ? `<p class="small" style="margin-bottom:10px">${note}</p>` : ''}
+    ${msg}${note ? `<p class="small" style="margin-bottom:10px">${note}</p>` : ''}
     <div class="tbl"><table class="rk"><thead><tr><th class="n">#</th><th>Peserta</th><th class="n">Nilai</th><th>Try Out</th><th>Ambang</th></tr></thead><tbody>${r.top.map(row).join('')}${me && !inTop ? `<tr class="gap"><td colspan="5">…</td></tr>` + row({ ...me, saya: true }) : ''}</tbody></table></div>
     <p class="small mute" style="margin-top:8px">Dihitung dari nilai tertinggi setiap peserta di semua Try Out (maks. 550). Nilai sama mendapat peringkat sama. Atur cara nama Anda tampil di <a href="#akun">halaman Akun</a>.</p>`;
 }
