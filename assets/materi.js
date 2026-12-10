@@ -30,7 +30,7 @@ function topic(sec, tid) {
   const id = sec + '-' + t.id, done = readSet().has(id), prev = m.topik[i - 1], next = m.topik[i + 1];
   const bank = S.banks.SKD, ex = t.contoh.map(cid => bank.find(q => q.id === cid)).filter(Boolean);
   $('matBody').innerHTML = crumb([['Materi', 'materi'], [sec, 'materi-' + sec], [t.judul]]) +
-    `<article class="prose card"><span class="tag">${sec} · Topik ${i + 1} dari ${m.topik.length}</span><h1>${esc(t.judul)}</h1><p class="lead">${esc(t.ringkas)}</p>${t.isi}
+    `<article class="prose card"><span class="tag">${sec} · Topik ${i + 1} dari ${m.topik.length}</span><h1>${esc(t.judul)}</h1><p class="lead">${esc(t.ringkas)}</p>${wrapT(t.isi)}${dalam(id)}
     <div class="tipbox"><h3>Tips mengerjakan soal</h3><ul>${t.tips.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></article>
     <section class="sec"><h2>Contoh soal</h2><p>Coba jawab dulu, lalu lihat pembahasannya.</p><div id="exList">${ex.map((q, n) => exCard(q, n)).join('')}</div></section>
     <section class="mact card"><div><h3>Sudah paham?</h3><p class="mute">Kerjakan 10 soal latihan topik ini dengan pembahasan langsung.</p></div>
@@ -45,6 +45,9 @@ function topic(sec, tid) {
     card.querySelector('.exp').classList.remove('hide');
   };
 }
+/* pendalaman level HOTS (data-materi-dalam.js) */
+function dalam(id) { const h = (window.MATERI_DALAM || {})[id]; return h ? `<section class="dalam"><h2><span class="tag">HOTS</span> Pendalaman materi</h2>${wrapT(h)}</section>` : ''; }
+function wrapT(h) { return h.replace(/<table>/g, '<div class="tw"><table>').replace(/<\/table>/g, '</table></div>'); }
 function exCard(q, n) {
   const t = (v) => q.src === 'db' ? esc(v) : v;
   return `<article class="card excard" data-n="${n}"><div class="qno">Contoh ${n + 1}${q.t ? ' · ' + esc(q.t) : ''}</div><p class="qtext">${t(q.q)}</p>${q.fig ? `<div class="qfig">${q.fig}</div>` : ''}

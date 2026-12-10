@@ -314,7 +314,7 @@ TKP: {
 <ul><li>Menolak, membiarkan, atau menghindar.</li><li>Melanggar aturan atau integritas (menerima pemberian, memalsukan).</li><li>Emosional (membalas marah, mempermalukan orang di depan umum).</li><li>Menyebarkan masalah (bergosip, mengunggah ke media sosial).</li></ul>
 <h3>Strategi</h3>
 <ol><li>Eliminasi dulu pilihan yang jelas buruk (nilai 1–2).</li><li>Di antara sisanya, pilih yang paling <b>lengkap</b>: menyelesaikan masalah, sesuai aturan, dan melibatkan pihak yang tepat.</li><li>"Melapor ke atasan" biasanya baik, tetapi menyelesaikan sendiri secara tepat lebih baik bila masih dalam wewenang Anda.</li></ol>`,
-    tips: ['Jawab sebagai ASN ideal, bukan seperti kebiasaan sehari-hari.', 'Pilihan terpanjang tidak selalu benar, tetapi pilihan bernilai 5 sering memuat beberapa tindakan sekaligus.'],
+    tips: ['Jawab sebagai ASN ideal, bukan seperti kebiasaan sehari-hari.', 'Jangan memilih berdasarkan panjang kalimat. Pada soal terbaru, kelima pilihan dibuat sama-sama terdengar baik; bedakan dari isinya: menyelesaikan akar masalah, sesuai aturan, dan sesuai kewenangan.'],
     contoh: ['tkp01', 'tkp09', 'tkp30'] },
   { id: 'pelayanan', judul: 'Pelayanan Publik', ringkas: 'Asas pelayanan, sikap melayani, dan penanganan keluhan.', tags: ['Pelayanan publik'],
     isi: `<p>Pelayanan publik diatur dalam <b>UU 25/2009</b>. Asasnya antara lain kepentingan umum, kepastian hukum, kesamaan hak, keprofesionalan, partisipatif, persamaan perlakuan (tidak diskriminatif), keterbukaan, akuntabilitas, fasilitas dan perlakuan khusus bagi kelompok rentan, ketepatan waktu, serta kecepatan, kemudahan, dan keterjangkauan.</p>

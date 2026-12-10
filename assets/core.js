@@ -60,6 +60,16 @@ const API = {
     if (error) throw error;
     return data || { id: user.id, full_name: user.user_metadata?.full_name || '', email: user.email, role: 'user', blocked: false };
   },
+  /* papan peringkat Try Out: nilai tertinggi tiap peserta dari semua Try Out (fungsi SQL to_leaderboard) */
+  async leaderboard(limit = 20) {
+    if (!ONLINE) return null;
+    const { data, error } = await sb.rpc('to_leaderboard', { p_limit: limit });
+    if (error) throw error; return data;
+  },
+  async updateRank(mode, alias) {
+    if (!ONLINE) { local.set('demoRank', { mode, alias }); return; }
+    const { error } = await sb.from('profiles').update({ rank_mode: mode, rank_alias: alias || null }).eq('id', S.user.id); if (error) throw error;
+  },
   async updateName(name) {
     if (!ONLINE) { local.set('demoName', name); return; }
     const { error } = await sb.from('profiles').update({ full_name: name }).eq('id', S.user.id); if (error) throw error;
@@ -75,8 +85,8 @@ const API = {
     await sb.from('attempts').update({ ai_feedback: text }).eq('id', id);
   },
   async myAttempts() {
-    if (!ONLINE) return local.get('demoAttempts', []);
-    const { data, error } = await sb.from('attempts').select('id,kind,title,score,max_score,passed,duration_sec,ai_feedback,created_at').eq('user_id', S.user.id).order('created_at', { ascending: false }).limit(100);
+    if (!ONLINE) return local.get('demoAttempts', []).map(a => ({ ...a, pelanggaran: a.detail?.pelanggaran }));
+    const { data, error } = await sb.from('attempts').select('id,kind,title,score,max_score,passed,duration_sec,ai_feedback,created_at,pelanggaran:detail->pelanggaran').eq('user_id', S.user.id).order('created_at', { ascending: false }).limit(100);
     if (error) throw error; return data;
   },
   /* satu riwayat tes untuk dibuka kembali analisisnya (tanpa daftar jawaban) */
@@ -395,8 +405,22 @@ async function paintTO() {
   $('toHist').innerHTML = '<p class="mute small"><span class="spin"></span> Memuat…</p>';
   try {
     const h = (await API.myAttempts()).filter(r => r.kind === 'TO');
-    $('toHist').innerHTML = h.length ? `<div class="tbl"><table class="stack"><thead><tr><th>Waktu</th><th>Try Out</th><th class="n">Nilai</th><th class="n">Pelanggaran</th><th>Hasil</th><th>Analisis</th></tr></thead><tbody>${h.map(r => `<tr><td>${esc(fmtDate(r.created_at))}</td><td>${esc(r.title || '')}</td><td class="n">${esc(r.score)} / ${esc(r.max_score)}</td><td class="n">${(r.detail?.pelanggaran || []).length}</td><td>${r.passed ? '<b style="color:var(--ok)">Lolos</b>' : '<b style="color:var(--bad)">Belum lolos</b>'}</td><td><a class="btn sm" href="#analisis-${esc(r.id)}">Lihat analisis</a></td></tr>`).join('')}</tbody></table></div>` : '<p class="mute small">Belum ada Try Out yang dikerjakan.</p>';
+    $('toHist').innerHTML = h.length ? `<div class="tbl"><table class="stack"><thead><tr><th>Waktu</th><th>Try Out</th><th class="n">Nilai</th><th class="n">Pelanggaran</th><th>Hasil</th><th>Analisis</th></tr></thead><tbody>${h.map(r => `<tr><td>${esc(fmtDate(r.created_at))}</td><td>${esc(r.title || '')}</td><td class="n">${esc(r.score)} / ${esc(r.max_score)}</td><td class="n">${Array.isArray(r.pelanggaran) ? r.pelanggaran.length : (+r.pelanggaran || 0)}</td><td>${r.passed ? '<b style="color:var(--ok)">Lolos</b>' : '<b style="color:var(--bad)">Belum lolos</b>'}</td><td><a class="btn sm" href="#analisis-${esc(r.id)}">Lihat analisis</a></td></tr>`).join('')}</tbody></table></div>` : '<p class="mute small">Belum ada Try Out yang dikerjakan.</p>';
   } catch (e) { $('toHist').innerHTML = ''; }
+  paintRank();
+}
+/* papan peringkat gabungan Try Out */
+async function paintRank() {
+  const box = $('toRank');
+  if (!ONLINE) { box.innerHTML = '<p class="mute small">Peringkat tampil setelah web terhubung ke Supabase.</p>'; return; }
+  box.innerHTML = '<p class="mute small"><span class="spin"></span> Memuat peringkat…</p>';
+  let r; try { r = await API.leaderboard(20); } catch (e) { box.innerHTML = '<p class="mute small">Peringkat belum bisa dimuat. Coba muat ulang halaman.</p>'; return; }
+  if (!r || !r.peserta) { box.innerHTML = '<p class="mute small">Belum ada peserta yang menyelesaikan Try Out. Jadilah yang pertama di papan peringkat!</p>'; return; }
+  const me = r.saya, inTop = (r.top || []).some(x => x.saya);
+  const row = x => `<tr class="${x.saya ? 'rk-me' : ''}"><td class="n rk-pos" data-l="Peringkat">${x.pos <= 3 ? `<span class="medal m${x.pos}">${x.pos}</span>` : x.pos}</td><td data-l="Peserta">${esc(x.nama)}${x.saya ? ' <small class="rk-you">Anda</small>' : ''}</td><td class="n" data-l="Nilai"><b>${esc(x.nilai)}</b></td><td data-l="Try Out">${esc(x.to || '')}</td><td data-l="Ambang">${x.lolos ? '<b style="color:var(--ok)">Lolos</b>' : '<span class="mute">Belum</span>'}</td></tr>`;
+  box.innerHTML = `<div class="rk-head"><div><b>${r.peserta}</b><small>peserta</small></div>${me ? `<div><b>#${me.pos}</b><small>posisi Anda</small></div><div><b>${esc(me.nilai)}</b><small>nilai terbaik Anda</small></div>` : `<div class="rk-cta">${S.premium ? 'Kerjakan satu Try Out untuk masuk papan peringkat.' : 'Buka akses premium untuk ikut bersaing di papan peringkat.'}</div>`}</div>
+    <div class="tbl"><table class="rk"><thead><tr><th class="n">#</th><th>Peserta</th><th class="n">Nilai</th><th>Try Out</th><th>Ambang</th></tr></thead><tbody>${r.top.map(row).join('')}${me && !inTop ? `<tr class="gap"><td colspan="5">…</td></tr>` + row({ ...me, saya: true }) : ''}</tbody></table></div>
+    <p class="small mute" style="margin-top:8px">Dihitung dari nilai tertinggi setiap peserta di semua Try Out (maks. 550). Nilai sama mendapat peringkat sama. Atur cara nama Anda tampil di <a href="#akun">halaman Akun</a>.</p>`;
 }
 $('toList').onclick = (e) => {
   const b = e.target.closest('[data-to]'); if (!b) return;
@@ -437,8 +461,29 @@ function paintAcc() {
   $('accEmail').textContent = ONLINE ? S.user.email : 'Mode demo (belum terhubung ke Supabase)';
   $('accRole').textContent = S.profile.role === 'admin' ? 'Admin' : 'Peserta';
   $('accMsg').classList.add('hide');
+  const rk = ONLINE ? { mode: S.profile.rank_mode, alias: S.profile.rank_alias } : local.get('demoRank', {});
+  $('accRankMode').value = rk.mode || 'inisial'; $('accRankAlias').value = rk.alias || ''; rankPreview();
   paintPrem();
 }
+/* pratinjau nama di peringkat (sama dengan fungsi SQL rank_display_name) */
+function rankName(name, mode, alias) {
+  const w = (name || '').trim().split(/\s+/).filter(Boolean);
+  if (mode === 'anonim') return 'Peserta anonim';
+  if (mode === 'alias' && (alias || '').trim()) return alias.trim();
+  if (!w.length) return 'Peserta';
+  if (mode === 'nama') return name.trim().slice(0, 40);
+  return w[0].slice(0, 20) + (w.length > 1 ? ' ' + w[1][0].toUpperCase() + '.' : '');
+}
+function rankPreview() {
+  const m = $('accRankMode').value; $('accRankAliasF').classList.toggle('hide', m !== 'alias');
+  $('accRankPrev').textContent = rankName($('accName').value || S.profile.full_name, m, $('accRankAlias').value);
+}
+$('accRankMode').onchange = rankPreview; $('accRankAlias').oninput = rankPreview;
+$('f_rank').onsubmit = (e) => {
+  e.preventDefault(); const m = $('accRankMode').value, a = $('accRankAlias').value.trim();
+  if (m === 'alias' && (a.length < 2 || a.length > 24)) return toast('Nama samaran 2–24 karakter.');
+  withBtn($('accRankBtn'), async () => { try { await API.updateRank(m, m === 'alias' ? a : (a || null)); S.profile.rank_mode = m; S.profile.rank_alias = a || null; toast('Tampilan nama di peringkat disimpan.'); } catch (x) { toast(/rank_|column/.test(x.message) ? 'Fitur peringkat belum aktif di database. Jalankan file SQL ranking terlebih dahulu.' : x.message); } });
+};
 function paintPrem() { $('premState').innerHTML = premBox(); }
 $('f_name').onsubmit = (e) => { e.preventDefault(); const n = $('accName').value.trim(); if (!n) return; withBtn($('accNameBtn'), async () => { try { await API.updateName(n); S.profile.full_name = n; paintNav(); toast('Nama disimpan.'); } catch (x) { toast(x.message); } }); };
 $('f_pass').onsubmit = (e) => {

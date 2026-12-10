@@ -18,7 +18,7 @@ dokumen "Rangkuman Proyek HidayatBelajar SKD". File ini fokus ke kode.
 - SPA vanilla JS, **tanpa framework dan tanpa build**. Semua view ada di `index.html`; rute memakai hash.
 - Backend: Supabase project `qzqgqizchxtzsihdtkii` (Auth, Postgres + RLS, fungsi `security definer`,
   Edge Functions Deno). Supabase JS v2 dimuat dari CDN jsdelivr.
-- Urutan `<script>` di index.html: config → fig → data-skd → data-skd2 → gen → data-materi →
+- Urutan `<script>` di index.html: config → fig → data-skd → data-skd2 → gen → data-materi → data-materi-dalam →
   data-psikotes → core → exam → analisis → psikotes → admin → materi → guide. Variabel global
   dipakai lintas file, jadi urutan ini penting.
 
@@ -35,6 +35,7 @@ dokumen "Rangkuman Proyek HidayatBelajar SKD". File ini fokus ke kode.
 | `assets/gen.js`, `fig.js` | Generator soal TIU ber-seed (deret, berhitung, cerita, PK, figural, matriks) dan gambar SVG (`F.glyph`, `F.matrix`, …) |
 | `assets/data-skd.js`, `data-skd2.js` | Soal gratis Paket 1–2 + contoh `p: 0` |
 | `assets/data-materi.js`, `materi.js` | 24 topik materi (TWK 9, TIU 8, TKP 7) |
+| `assets/data-materi-dalam.js` | `MATERI_DALAM['TWK-uud']` dst.: bagian "Pendalaman materi (HOTS)" per topik, dirender `dalam()` di materi.js |
 | `assets/data-psikotes.js`, `psikotes.js` | Psikotes: kognitif, Kraepelin, DISC, menggambar |
 | `assets/style.css` | Tema navy-emas, `light-dark()`, `:root[data-theme=…]` |
 | `supabase/schema.sql`, `premium.sql` | Skema dasar + premium (idempoten, aman dijalankan ulang) |
@@ -54,6 +55,7 @@ dokumen "Rangkuman Proyek HidayatBelajar SKD". File ini fokus ke kode.
 - Tabel: `profiles`, `questions` (id, bank, k, t, q, o, a, s, e, paket, premium, active), `attempts` (kind + `detail` jsonb), `ai_logs`, `entitlements`, `vouchers`, `voucher_tries`, `lynk_orders`, `lynk_logs`.
 - Paket: 1–2 di repo; 3–10 gratis di DB (`premium=false`); 101–110 = Try Out 1–10 (`premium=true`, hanya terbaca premium/admin lewat RLS).
 - `attempts.detail` SKD/TO: `paket`, `subtes`, `per_materi` (format lama), `materi` {"TWK · Pancasila": {n, ok, pt}}, `pelanggaran`, `jawaban`.
+- Ranking TO: kolom `profiles.rank_mode` ('inisial'|'nama'|'alias'|'anonim') + `rank_alias`; trigger `attempts_verify_to` menghitung ulang skor TO dari `jawaban` (item `gen-` = bonus TIU dibatasi 7×5); `to_leaderboard(p_limit)` = nilai terbaik per peserta lintas TO 1–10.
 - Fungsi penting: `has_premium()`, `redeem_voucher`, `claim_lynk_orders()`, `admin_*`, `skd_percentile(p_kind, p_paket, p_score)`.
 - Peserta hanya boleh update kolom `ai_feedback` di attempts miliknya.
 
@@ -70,6 +72,8 @@ dokumen "Rangkuman Proyek HidayatBelajar SKD". File ini fokus ke kode.
 
 ## Status & riwayat
 - Terakhir diperbarui: 10 Des 2026.
+- **10 Des 2026 — upgrade TO Premium (masukan tester Ajib):** 1.030 soal TO 1–10 ditulis ulang (HOTS; TWK lebih dalam; TIU sesuai kisi-kisi 2026/2027, kunci logika dicek kode; TKP skor 5 tidak pernah opsi terpanjang, posisi kunci seimbang). Dikirim sebagai `11 soal try out HOTS.sql` (di luar repo). Ranking TO: `10 ranking try out.sql` + UI di vTO (`#toRank`, `paintRank`) dan pengaturan nama di vAcc (`#f_rank`). Materi: tambah `data-materi-dalam.js` (pendalaman HOTS 24 topik), tip TKP soal "opsi panjang" diganti, tabel `.prose` dibungkus `.tw` agar bisa digeser di HP. Perbaikan: kolom pelanggaran di riwayat TO.
+- Urutan jalankan SQL: 10 (ranking) lalu 11 (soal). Status: menunggu pemilik menjalankan SQL dan mengetik "push".
 - **Belum beres:** `SITE_URL` di config.js masih alamat lama (`syafrizalocean.github.io/web-skd/`); ganti ke `https://hidayatbelajar.online/` dan pastikan Supabase Auth → URL Configuration memuat domain baru.
-- Ide berikutnya: statistik penjualan di admin, ekspor analisis PDF, pengingat belajar, testimoni, soal tulisan penalaran matriks.
+- Ide berikutnya: statistik penjualan di admin, ekspor analisis PDF, pengingat belajar, testimoni, soal tulisan penalaran matriks, ranking per TO.
 - Commit penting: b7e1244 halaman depan kosong diperbaiki · b1c8dc1 halaman depan + contoh analisis + posisi nilai · d1944d5 tema · ca9b8e4 analisis per materi · 9c4156f kisi-kisi 2026/2027 · 11eb00d webhook lynk.

@@ -331,6 +331,9 @@
       <li>Salin teks dan klik kanan dinonaktifkan. Matikan notifikasi dan pastikan koneksi stabil.</li></ul></div>
     <h2 class="h2">Pilih Try Out</h2>
     <div class="tolist" id="toList"></div>
+    <h2 class="h2">Peringkat Try Out</h2>
+    <p class="mute" style="margin:-6px 0 12px">Nilai tertinggi setiap peserta dari semua Try Out. Bandingkan dirimu dengan pejuang SKD lain.</p>
+    <div id="toRank"></div>
     <h2 class="h2">Riwayat Try Out Anda</h2>
     <div id="toHist"></div>
   </section>
@@ -342,6 +345,10 @@
   <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))">
     <div class="card"><p class="small mute">Email</p><p style="font-weight:700;overflow-wrap:anywhere" id="accEmail"></p><p class="small mute" style="margin-top:10px">Peran</p><p style="font-weight:700" id="accRole"></p>
       <form id="f_name" style="display:grid;gap:10px;margin-top:16px"><label class="f">Nama lengkap<input class="i" id="accName" maxlength="80" required></label><button class="btn" id="accNameBtn">Simpan nama</button></form></div>
+    <div class="card"><h3 style="font-size:20px;margin-bottom:12px">Nama di peringkat Try Out</h3>
+      <form id="f_rank" style="display:grid;gap:10px"><label class="f">Tampilkan nama saya sebagai<select class="i" id="accRankMode"><option value="inisial">Nama depan + inisial (contoh: Ajib F.)</option><option value="nama">Nama lengkap</option><option value="alias">Nama samaran pilihan saya</option><option value="anonim">Sembunyikan nama (Peserta anonim)</option></select></label>
+      <label class="f hide" id="accRankAliasF">Nama samaran<input class="i" id="accRankAlias" maxlength="24" placeholder="2–24 karakter"></label>
+      <p class="small mute">Tampil sebagai: <b id="accRankPrev"></b>. Nilai tetap dihitung di peringkat apa pun pilihannya.</p><button class="btn" id="accRankBtn">Simpan</button></form></div>
     <div class="card"><h3 style="font-size:20px;margin-bottom:12px">Ganti kata sandi</h3>
       <form id="f_pass" style="display:grid;gap:10px"><label class="f">Kata sandi baru<input class="i" id="accP1" type="password" autocomplete="new-password" minlength="8" required></label><label class="f">Ulangi kata sandi baru<input class="i" id="accP2" type="password" autocomplete="new-password" minlength="8" required></label><p class="msg hide" id="accMsg"></p><button class="btn" id="accPassBtn">Ganti kata sandi</button></form></div>
   </div>
@@ -375,6 +382,7 @@
 <script src="assets/data-skd2.js"></script>
 <script src="assets/gen.js"></script>
 <script src="assets/data-materi.js"></script>
+<script src="assets/data-materi-dalam.js"></script>
 <script src="assets/data-psikotes.js"></script>
 <script src="assets/core.js"></script>
 <script src="assets/exam.js"></script>
