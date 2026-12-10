@@ -1,0 +1,75 @@
+# CLAUDE.md — HidayatBelajar SKD
+
+Web latihan SKD CPNS (gratis + premium) milik Syafrizal Hidayat, S.Si (HidayatBelajar).
+Produksi: https://hidayatbelajar.online/ (GitHub Pages dari branch `main`, domain via `CNAME`).
+Rangkuman bisnis, riwayat keputusan, dan buku PDF ada di Project claude.ai "Digital Marketing",
+dokumen "Rangkuman Proyek HidayatBelajar SKD". File ini fokus ke kode.
+
+## Aturan kerja (WAJIB)
+- **Commit/push hanya jika pemilik memintanya** (biasanya mengetik "push" setelah mengecek).
+- Anon key Supabase di `assets/config.js` boleh dipakai. **Jangan pernah meminta atau menerima
+  service_role key, secret key, API key Gemini, atau Merchant Key lynk.id.**
+- **Repo ini publik. Soal premium (Try Out, paket 3–10) TIDAK boleh masuk repo.** Soal premium hanya
+  di Supabase; perubahan dikirim ke pemilik sebagai file `.sql` (insert/update `on conflict`) yang ia
+  jalankan sendiri di SQL Editor.
+- Setiap selesai sesi kerja, perbarui bagian "Status & riwayat" di bawah.
+
+## Teknologi
+- SPA vanilla JS, **tanpa framework dan tanpa build**. Semua view ada di `index.html`; rute memakai hash.
+- Backend: Supabase project `qzqgqizchxtzsihdtkii` (Auth, Postgres + RLS, fungsi `security definer`,
+  Edge Functions Deno). Supabase JS v2 dimuat dari CDN jsdelivr.
+- Urutan `<script>` di index.html: config → fig → data-skd → data-skd2 → gen → data-materi →
+  data-psikotes → core → exam → analisis → psikotes → admin → materi → guide. Variabel global
+  dipakai lintas file, jadi urutan ini penting.
+
+## Peta file
+| File | Isi |
+|---|---|
+| `index.html` | Semua view (vAuth + halaman depan `#land`, vHome, vLatihan, vPsi, vGuide, vRoad, vExam, vResult, vKra, vDisc, vDraw, vMateri, vHist, vTO, vAcc, vAdmin, vAnal). Skrip kecil di `<head>` menerapkan tema sebelum CSS |
+| `assets/config.js` | `APP_CONFIG`: SUPABASE_URL/ANON_KEY, SITE_URL, SHOP_URL, PRICE, DURATION, TO_COUNT, SKD_START/END, BOOK_URL |
+| `assets/core.js` | State `S`, `API` (Supabase), `VIEWS`, `show()`, `PAGES` + `route()`, `THEME`, `paintLanding()`, `premBox`, `paintTO`, riwayat, `ANA_KINDS` |
+| `assets/exam.js` | Mesin ujian: paket, Try Out (`toQs`, `startTO`), mode berpengawasan (`PROC`), `startSKD(sec, learn, shuf, paket, proctor)`, halaman hasil. `AI_KINDS = ['DRAW']` |
+| `assets/analisis.js` | `ANALISIS`: analisis per materi, `openAttempt`, contoh fiktif (`SAMPLE`), posisi nilai (`rank`), kartu e-book |
+| `assets/guide.js` | `GUIDE`: Panduan, Roadmap, beranda, `countdown()`, `homeRec` |
+| `assets/admin.js` | Panel admin: Pengguna, Kode akses, Pembelian lynk.id |
+| `assets/gen.js`, `fig.js` | Generator soal TIU ber-seed (deret, berhitung, cerita, PK, figural, matriks) dan gambar SVG (`F.glyph`, `F.matrix`, …) |
+| `assets/data-skd.js`, `data-skd2.js` | Soal gratis Paket 1–2 + contoh `p: 0` |
+| `assets/data-materi.js`, `materi.js` | 24 topik materi (TWK 9, TIU 8, TKP 7) |
+| `assets/data-psikotes.js`, `psikotes.js` | Psikotes: kognitif, Kraepelin, DISC, menggambar |
+| `assets/style.css` | Tema navy-emas, `light-dark()`, `:root[data-theme=…]` |
+| `supabase/schema.sql`, `premium.sql` | Skema dasar + premium (idempoten, aman dijalankan ulang) |
+| `supabase/functions/ai-feedback` | Analisis AI tes menggambar (Gemini) |
+| `supabase/functions/lynk-webhook` | Webhook pembayaran lynk.id (Verify JWT OFF) |
+| `README.md` | Panduan setup untuk pemilik |
+
+## Jebakan yang sudah pernah terjadi
+- **View baru wajib didaftarkan di `VIEWS` (core.js) dan, bila punya rute, di `PAGES`**. Kalau tidak, view tetap tersembunyi.
+- Halaman login ditampilkan lewat `show('vAuth')` langsung, bukan `route()`. Isi yang bergantung pada halaman login harus dipicu dari `show()` (contoh: `paintLanding()`).
+- Id elemen bisa kembar di dua view (mis. `#anTrend` di vResult dan vAnal). Selalu cari elemen di dalam kontainernya.
+- Bank soal dimuat bertahap dengan `.range()` (batas 1.000 baris Supabase).
+- Opsi soal diacak saat tampil, jadi **pembahasan tidak boleh menyebut huruf opsi**.
+- Soal gambar selalu di atas kartu putih (juga di tema gelap) agar istilah hitam/kosong/berarsir tetap benar.
+
+## Basis data (ringkas)
+- Tabel: `profiles`, `questions` (id, bank, k, t, q, o, a, s, e, paket, premium, active), `attempts` (kind + `detail` jsonb), `ai_logs`, `entitlements`, `vouchers`, `voucher_tries`, `lynk_orders`, `lynk_logs`.
+- Paket: 1–2 di repo; 3–10 gratis di DB (`premium=false`); 101–110 = Try Out 1–10 (`premium=true`, hanya terbaca premium/admin lewat RLS).
+- `attempts.detail` SKD/TO: `paket`, `subtes`, `per_materi` (format lama), `materi` {"TWK · Pancasila": {n, ok, pt}}, `pelanggaran`, `jawaban`.
+- Fungsi penting: `has_premium()`, `redeem_voucher`, `claim_lynk_orders()`, `admin_*`, `skd_percentile(p_kind, p_paket, p_score)`.
+- Peserta hanya boleh update kolom `ai_feedback` di attempts miliknya.
+
+## Aturan menulis soal
+- `t` = topik; PG memakai `a` (indeks kunci); TKP memakai `s` (skor 1–5 per opsi, permutasi).
+- Kunci jangan cenderung opsi terpanjang; opsi skor 5 TKP jangan paling panjang; skor 4 tetap sikap baik.
+- Kunci silogisme/analitis/hitungan dicek dengan kode sebelum dikirim.
+- Ikuti kisi-kisi SKD 2026/2027 (KepmenPANRB 674/2026): TIU verbal = silogisme, penalaran induktif, analitis; figural = serial, analogi gambar, penalaran matriks. Analogi/sinonim/antonim/klasifikasi verbal dan ketidaksamaan gambar **sudah dihapus**. 110 soal, 100 menit, ambang 65/80/166.
+
+## Uji lokal
+1. Salin repo ke folder lain, kosongkan `SUPABASE_URL` di config.js → **mode demo** (tanpa login, riwayat di localStorage).
+2. `python3 -m http.server` lalu uji dengan Playwright.
+3. Fitur yang butuh DB asli (posisi nilai, akses premium via RLS) dicek pemilik setelah push.
+
+## Status & riwayat
+- Terakhir diperbarui: 10 Des 2026.
+- **Belum beres:** `SITE_URL` di config.js masih alamat lama (`syafrizalocean.github.io/web-skd/`); ganti ke `https://hidayatbelajar.online/` dan pastikan Supabase Auth → URL Configuration memuat domain baru.
+- Ide berikutnya: statistik penjualan di admin, ekspor analisis PDF, pengingat belajar, testimoni, soal tulisan penalaran matriks.
+- Commit penting: b7e1244 halaman depan kosong diperbaiki · b1c8dc1 halaman depan + contoh analisis + posisi nilai · d1944d5 tema · ca9b8e4 analisis per materi · 9c4156f kisi-kisi 2026/2027 · 11eb00d webhook lynk.
