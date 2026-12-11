@@ -1,0 +1,180 @@
+{
+ "v": 1,
+ "sumber": "https://sscasn.bkn.go.id/daftar-formasi",
+ "updated": "2026-12-11T12:01:19.337Z",
+ "events": [
+  {
+   "id": "01a1f6d0-b9de-7098-8ffc-ea929f5ad285",
+   "nama": "Seleksi CASN Nasional 2026",
+   "file": "01a1f6d0-b9de-7098-8ffc-ea929f5ad285.json",
+   "hash": "5f1367db00404918",
+   "formasi": 28683,
+   "kebutuhan": 142954,
+   "jabatan": 324,
+   "instansi": [
+    {
+     "nama": "Kementerian Kehutanan",
+     "formasi": 3782,
+     "kebutuhan": 70000
+    },
+    {
+     "nama": "Kementerian Kesehatan",
+     "formasi": 9922,
+     "kebutuhan": 12612
+    },
+    {
+     "nama": "Kementerian Imigrasi dan Pemasyarakatan",
+     "formasi": 206,
+     "kebutuhan": 10629
+    },
+    {
+     "nama": "Kementerian Pendidikan Tinggi, Sains, dan Teknologi",
+     "formasi": 7254,
+     "kebutuhan": 10456
+    },
+    {
+     "nama": "Badan Pusat Statistik",
+     "formasi": 135,
+     "kebutuhan": 7285
+    },
+    {
+     "nama": "Kementerian Agama",
+     "formasi": 2319,
+     "kebutuhan": 5840
+    },
+    {
+     "nama": "Mahkamah Agung RI",
+     "formasi": 22,
+     "kebutuhan": 4430
+    },
+    {
+     "nama": "Kementerian Pendidikan Dasar dan Menengah",
+     "formasi": 1229,
+     "kebutuhan": 3187
+    },
+    {
+     "nama": "Kementerian Pertanian",
+     "formasi": 1013,
+     "kebutuhan": 2364
+    },
+    {
+     "nama": "Kementerian Kelautan dan Perikanan",
+     "formasi": 606,
+     "kebutuhan": 2132
+    },
+    {
+     "nama": "Badan Pengawasan Keuangan dan Pembangunan",
+     "formasi": 27,
+     "kebutuhan": 2007
+    },
+    {
+     "nama": "Kementerian Keuangan",
+     "formasi": 158,
+     "kebutuhan": 1915
+    },
+    {
+     "nama": "Kejaksaan Republik Indonesia",
+     "formasi": 30,
+     "kebutuhan": 1660
+    },
+    {
+     "nama": "Badan Gizi Nasional",
+     "formasi": 552,
+     "kebutuhan": 1618
+    },
+    {
+     "nama": "Kementerian Hukum",
+     "formasi": 53,
+     "kebutuhan": 1297
+    },
+    {
+     "nama": "Kementerian Kependudukan Dan Pembangunan Keluarga/Badan Kependudukan Dan Keluarga Berencana Nasional",
+     "formasi": 173,
+     "kebutuhan": 1049
+    },
+    {
+     "nama": "Kementerian Hak Asasi Manusia",
+     "formasi": 16,
+     "kebutuhan": 1000
+    },
+    {
+     "nama": "Kementerian Koperasi",
+     "formasi": 274,
+     "kebutuhan": 986
+    },
+    {
+     "nama": "Badan Pemeriksa Keuangan",
+     "formasi": 51,
+     "kebutuhan": 952
+    },
+    {
+     "nama": "Kepolisian Negara",
+     "formasi": 633,
+     "kebutuhan": 750
+    },
+    {
+     "nama": "Badan Intelijen Negara",
+     "formasi": 202,
+     "kebutuhan": 300
+    },
+    {
+     "nama": "Kementerian Luar Negeri",
+     "formasi": 24,
+     "kebutuhan": 285
+    },
+    {
+     "nama": "Badan Siber dan Sandi Negara",
+     "formasi": 2,
+     "kebutuhan": 200
+    }
+   ],
+   "jenis_formasi": {
+    "UMUM": 139440,
+    "LULUSAN TERBAIK": 580,
+    "PENYANDANG DISABILITAS": 1219,
+    "PUTRA/PUTRI PAPUA": 1715
+   },
+   "updated": "2026-12-11T12:01:19.337Z"
+  },
+  {
+   "id": "2a088b36-5cfe-40b5-ba85-331076b90411",
+   "nama": "Seleksi CASN Sekolah Rakyat 2026",
+   "file": "2a088b36-5cfe-40b5-ba85-331076b90411.json",
+   "hash": "6237b15001d76b87",
+   "formasi": 1754,
+   "kebutuhan": 8180,
+   "jabatan": 23,
+   "instansi": [
+    {
+     "nama": "Kementerian Sosial",
+     "formasi": 1754,
+     "kebutuhan": 8180
+    }
+   ],
+   "jenis_formasi": {
+    "UMUM": 8180
+   },
+   "updated": "2026-12-11T12:01:19.337Z"
+  },
+  {
+   "id": "01a10b29-e7be-70f1-bf52-9abbb8d40000",
+   "nama": "Seleksi CASN Guru Agama Sekolah Rakyat 2026",
+   "file": "01a10b29-e7be-70f1-bf52-9abbb8d40000.json",
+   "hash": "6a94ed08b8d14dd5",
+   "formasi": 258,
+   "kebutuhan": 331,
+   "jabatan": 6,
+   "instansi": [
+    {
+     "nama": "Kementerian Sosial",
+     "formasi": 258,
+     "kebutuhan": 331
+    }
+   ],
+   "jenis_formasi": {
+    "UMUM": 331
+   },
+   "updated": "2026-12-11T12:01:19.337Z"
+  }
+ ]
+}
