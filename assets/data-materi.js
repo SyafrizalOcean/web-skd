@@ -227,7 +227,7 @@ TIU: {
 <p>Hafalkan patokan E-J-O-T-Y (kelipatan 5) agar cepat menghitung urutan huruf.</p>`,
     tips: ['Jangan menebak. Tabel kecil di kertas coretan menghemat waktu.', 'Untuk pertanyaan "yang pasti benar", jawaban harus berlaku di semua susunan; untuk "yang mungkin benar", cukup di satu susunan.'],
     contoh: ['tiu12', 'tiu20', 'tiu52'] },
-  { id: 'berhitung', judul: 'Berhitung Cepat', ringkas: 'Trik persen, pecahan-desimal, kuadrat, dan akar.', tags: ['Berhitung'],
+  { id: 'berhitung', judul: 'Berhitung Cepat', ringkas: 'Trik persen, pecahan-desimal, kuadrat, akar, taksiran, dan bentuk setara.', tags: ['Berhitung'],
     isi: `<h3>Trik persen</h3>
 <ul><li>10% = geser koma satu angka. 5% = setengah dari 10%. 25% = dibagi 4. 12,5% = dibagi 8.</li><li>a% dari b = b% dari a. Contoh: 8% dari 50 = 50% dari 8 = 4.</li></ul>
 <h3>Pecahan dan desimal yang wajib hafal</h3>
@@ -238,11 +238,17 @@ TIU: {
 </tbody></table>
 <h3>Kuadrat dan akar</h3>
 <p>Hafalkan kuadrat 11 sampai 30: 11²=121, 12²=144, 13²=169, 14²=196, 15²=225, 16²=256, 17²=289, 18²=324, 19²=361, 20²=400, 21²=441, 25²=625, 30²=900. Akar dari bilangan berakhiran 4 berakhiran 2 atau 8; berakhiran 6 berakhiran 4 atau 6.</p>
+<h3>Taksiran (nilai yang paling mendekati)</h3>
+<p>Bulatkan setiap bilangan ke angka yang mudah, hitung, lalu pilih opsi terdekat. Contoh: 49,8 × 20,3 ÷ 9,9 ≈ 50 × 20 ÷ 10 = <b>100</b>. Pengecoh biasanya 10 kali lebih besar/kecil (1.000 atau 10) atau setengahnya, jadi perhatikan letak koma.</p>
+<h3>Bentuk perkalian/pembagian yang setara</h3>
+<ul><li>Mengalikan dengan 0,25 sama dengan membagi 4; × 0,125 = ÷ 8; × 0,2 = ÷ 5.</li><li>a × 25 = (a ÷ 4) × 100; a × 125 = (a ÷ 8) × 1.000.</li><li>Membagi satu faktor dengan 2 dan mengalikan faktor lain dengan 2 tidak mengubah hasil: 36 × 1,5 = 18 × 3.</li></ul>
+<h3>Persentase berantai</h3>
+<p>Naik 25% lalu turun 20% <b>bukan</b> naik 5%: 1,25 × 0,8 = 1,00 (tetap). Kalikan faktornya, jangan dijumlahkan.</p>
 <h3>Strategi pilihan ganda</h3>
 <ul><li>Perkirakan dulu (bulatkan), lalu pilih yang paling dekat.</li><li>Cek angka satuan terakhir untuk mengeliminasi pilihan.</li></ul>`,
     tips: ['Kerjakan perkalian dan pembagian sebelum penjumlahan dan pengurangan.', 'Ubah semua bentuk (persen, pecahan, desimal) menjadi satu bentuk yang sama sebelum menghitung.'],
     contoh: ['tiu06', 'tiu14', 'tiu22'] },
-  { id: 'deret', judul: 'Deret Angka & Huruf', ringkas: 'Pola aritmetika, bertingkat, geometri, Fibonacci, selang-seling, kuadrat.', tags: ['Deret'],
+  { id: 'deret', judul: 'Deret Angka & Huruf', ringkas: 'Pola aritmetika, bertingkat, Fibonacci, selang-seling, pola tabel angka, matriks bilangan, dan pasangan bernilai sama.', tags: ['Deret'],
     isi: `<h3>Pola yang paling sering</h3>
 <table><thead><tr><th>Pola</th><th>Contoh</th></tr></thead><tbody>
 <tr><td>Aritmetika (+ tetap)</td><td>3, 7, 11, 15 (+4)</td></tr>
@@ -255,10 +261,18 @@ TIU: {
 <tr><td>Faktorial</td><td>1, 1, 2, 6, 24 (×1, ×2, ×3, ×4)</td></tr>
 </tbody></table>
 <h3>Langkah cepat</h3>
-<ol><li>Hitung selisih antarsuku. Jika tetap → aritmetika. Jika selisihnya berpola → bertingkat.</li><li>Jika naik sangat cepat → coba perkalian.</li><li>Jika naik-turun → coba dua deret selang-seling.</li><li>Huruf: ubah ke angka (A=1 … Z=26), lalu cari polanya.</li></ol>`,
+<ol><li>Hitung selisih antarsuku. Jika tetap → aritmetika. Jika selisihnya berpola → bertingkat.</li><li>Jika naik sangat cepat → coba perkalian.</li><li>Jika naik-turun → coba dua deret selang-seling.</li><li>Huruf: ubah ke angka (A=1 … Z=26), lalu cari polanya.</li></ol>
+<h3>Pola tabel angka (kisi-kisi 2026)</h3>
+<p>Setiap baris tabel mengikuti aturan yang sama, misalnya kolom ketiga = kolom pertama × kolom kedua − kolom pertama. Langkah: tebak aturan dari baris pertama, <b>uji pada baris kedua</b>, baru terapkan pada baris yang kosong. Aturan yang hanya cocok di satu baris adalah jebakan.</p>
+<table><thead><tr><th>Kolom 1</th><th>Kolom 2</th><th>Kolom 3</th></tr></thead><tbody><tr><td>4</td><td>3</td><td>8</td></tr><tr><td>6</td><td>5</td><td>24</td></tr><tr><td>7</td><td>2</td><td>?</td></tr></tbody></table>
+<p>Aturan: a × b − a → 4×3−4 = 8, 6×5−6 = 24, maka 7×2−7 = <b>7</b>.</p>
+<h3>Matriks pola bilangan 3×3</h3>
+<p>Periksa empat kemungkinan: jumlah tiap baris sama, baris ketiga = baris pertama + baris kedua (per kolom), kolom ketiga hasil operasi dua kolom pertama, atau pola diagonal (bertambah tetap ke kanan dan ke bawah).</p>
+<h3>Pasangan bernilai sama</h3>
+<p>Diberi dua pasangan contoh, misalnya 3 : 10 dan 5 : 26. Cari hubungan yang berlaku untuk keduanya (n² + 1), lalu pilih pasangan yang memenuhi hubungan itu (7 : 50).</p>`,
     tips: ['Deret panjang (7 suku atau lebih) hampir selalu selang-seling.', 'Perhatikan apakah yang ditanya suku ganjil atau genap pada deret selang-seling.'],
     contoh: ['tiu04', 'tiu15', 'tiu27'] },
-  { id: 'cerita', judul: 'Soal Cerita & Perbandingan', ringkas: 'Rumus kerja bersama, kecepatan, diskon, untung-rugi, rata-rata, perbandingan kuantitatif.', tags: ['Soal cerita', 'Perbandingan kuantitatif'],
+  { id: 'cerita', judul: 'Soal Cerita & Perbandingan', ringkas: 'Kerja bersama, kecepatan, campuran, kecukupan data, membaca tabel, dan perbandingan kuantitatif dua atau tiga data.', tags: ['Soal cerita', 'Perbandingan kuantitatif'],
     isi: `<h3>Rumus inti</h3>
 <table><tbody>
 <tr><td>Kerja bersama</td><td>1/t = 1/a + 1/b → t = ab/(a+b)</td></tr>
@@ -272,8 +286,15 @@ TIU: {
 </tbody></table>
 <h3>Perbandingan kuantitatif</h3>
 <p>Soal memberi nilai x dan y, lalu meminta hubungannya. Hitung keduanya sampai tuntas. Waspadai:</p>
-<ul><li>x² = k artinya x bisa positif atau negatif → sering "tidak dapat ditentukan".</li><li>(a + b)² selalu lebih besar dari a² + b² jika a, b positif.</li><li>a% dari b = b% dari a.</li></ul>`,
-    tips: ['Tulis yang diketahui dan ditanya sebelum menghitung.', 'Selalu cek satuan: menit vs jam, km vs m.'],
+<ul><li>x² = k artinya x bisa positif atau negatif → sering "tidak dapat ditentukan".</li><li>(a + b)² selalu lebih besar dari a² + b² jika a, b positif.</li><li>a% dari b = b% dari a.</li><li>Bilangan antara 0 dan 1 makin kecil jika dipangkatkan (0,4³ &lt; 0,4²), dan akarnya makin besar.</li></ul>
+<h3>Perbandingan kuantitatif tiga data (kisi-kisi 2026)</h3>
+<p>Mulai SKD 2026/2027 soal bisa memberi tiga besaran P, Q, dan R lalu meminta urutannya. Hitung ketiganya sampai tuntas, ubah ke bentuk yang sama (desimal), lalu urutkan. Jika dua nilai sama, pilih urutan yang memakai tanda "=".</p>
+<h3>Kecukupan data</h3>
+<p>Soal bertanya sesuatu, lalu memberi pernyataan (1) dan (2). Yang dinilai bukan hasil hitungannya, melainkan <b>apakah data cukup</b> untuk menghasilkan jawaban tunggal.</p>
+<ol><li>Uji pernyataan (1) saja, lalu (2) saja.</li><li>Jika keduanya sendiri-sendiri tidak cukup, uji gabungannya.</li><li>Waspadai pernyataan yang sebenarnya sama (misalnya x + y = 10 dan 2x + 2y = 20): gabungannya tetap tidak cukup.</li><li>x² = 49 belum cukup untuk menentukan x (bisa 7 atau −7) kecuali ada syarat x &gt; 0.</li></ol>
+<h3>Membaca tabel</h3>
+<p>Bedakan kenaikan <b>jumlah</b> dan kenaikan <b>persentase</b>: kenaikan 200 ton dari 400 ton (50%) lebih besar persentasenya daripada kenaikan 300 ton dari 900 ton (33%).</p>`,
+    tips: ['Tulis yang diketahui dan ditanya sebelum menghitung.', 'Selalu cek satuan: menit vs jam, km vs m.', 'Campuran kadar: hitung jumlah zatnya, jangan merata-ratakan persennya.'],
     contoh: ['tiu07', 'tiu24', 'tiu29'] },
   { id: 'figural', judul: 'Figural: Serial & Analogi', ringkas: 'Melanjutkan urutan gambar dan analogi A : B = C : ?.', tags: ['Figural'],
     isi: `<p>Soal figural menguji kemampuan melihat pola visual. Menurut kisi-kisi SKD 2026/2027, kelompok figural terdiri atas <b>serial</b> (melanjutkan urutan), <b>analogi</b> (gambar A : B = C : ?), dan <b>penalaran matriks</b> (dibahas di topik berikutnya). Soal ketidaksamaan gambar (mencari gambar yang berbeda) tidak lagi tercantum dalam kisi-kisi.</p>

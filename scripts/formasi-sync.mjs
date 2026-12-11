@@ -105,7 +105,7 @@ async function main() {
   const index = { v: 1, sumber: 'https://sscasn.bkn.go.id/daftar-formasi', updated: changed ? now : old.updated, events };
   await fs.writeFile(path.join(OUT, 'index.json'), JSON.stringify(index, null, 1));
   // hapus file seleksi yang sudah tidak ada di portal
-  const keep = new Set(['index.json', ...events.map(e => e.file)]);
+  const keep = new Set(['index.json', 'pelamar.json', ...events.map(e => e.file)]); // pelamar.json diisi manual dari rilis BKN
   for (const f of await fs.readdir(OUT)) if (f.endsWith('.json') && !keep.has(f)) { await fs.unlink(path.join(OUT, f)); console.log('Dihapus:', f); }
   console.log(changed ? 'Selesai: ada perubahan.' : 'Selesai: tidak ada perubahan.');
 }

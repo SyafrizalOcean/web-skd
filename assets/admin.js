@@ -95,12 +95,14 @@ function genMap(paket, ids) {
   const P = String(paket || '');
   try {
     if (/^TO\d+$/.test(P)) { const n = +P.slice(2); add(GEN.make(['Figural'], 12, 9000 + n * 37)); add(GEN.make(['Penalaran matriks'], 6, 9500 + n * 37)); }
-    else if (/^\d+$/.test(P)) add(GEN.paketTIU(EXAM.SEED(+P)));
-    else if (P === 'A') { const seeds = new Set(gids.map(id => id.split('-')[2]).filter(x => /^\d+$/.test(x))); seeds.forEach(sd => add(GEN.make(Object.keys(GEN.GROUPS), 18, +sd))); }
+    else if (/^\d+$/.test(P)) { add(GEN.paketTIU(EXAM.SEED(+P))); if (+P === 1 && GEN.paket1) add(GEN.paket1(EXAM.SEED(1))); if (GEN.paketTIU1) add(GEN.paketTIU1(EXAM.SEED(+P))); } // versi 2 dan versi lama
+    else if (P === 'A') { const seeds = [...new Set(gids.map(id => id.split('-')[2]).filter(x => /^\d+$/.test(x)))].map(Number);
+      const v2 = seeds.filter(x => x >= 2e9); if (v2.length && GEN.acak) add(GEN.acak(Math.min(...v2)));
+      seeds.filter(x => x < 2e9).forEach(sd => add(GEN.make(Object.keys(GEN.GROUPS), 18, sd))); }
   } catch (e) { console.warn(e); }
   return m;
 }
-const qTxt = (q, v) => q.src === 'db' ? esc(v || '') : (v || '');
+const qTxt = (q, v) => APP.rich(q.src === 'db' ? esc(v || '') : (v || ''));
 function qStatus(q, a) {
   if (a === null || a === undefined) return { c: 'kosong', t: 'Tidak dijawab' };
   if (q.k === 'TKP' || q.s) { const p = q.s[a]; return { c: p === 5 ? 'benar' : p >= 3 ? 'cukup' : 'salah', t: p + ' poin' }; }
@@ -133,7 +135,7 @@ async function openDetail(a) {
         if (!q) return `<article class="ad-q na" data-c="na" id="adq${x.i}"><div class="qno">Nomor ${x.i + 1} · <span class="ad-st na">${x.st.t}</span></div><p class="small mute">${String(x.id).startsWith('gen-') ? 'Soal hitungan acak dari generator pada tes lama, isinya tidak tersimpan.' : 'Soal ' + esc(x.id) + ' sudah dihapus dari bank soal.'} Jawaban peserta: ${x.ans == null ? 'kosong' : 'pilihan ke-' + (x.ans + 1)}.</p></article>`;
         const tkp = !!q.s && q.k === 'TKP';
         return `<article class="ad-q" data-c="${x.st.c}" data-k="${esc(q.k)}" id="adq${x.i}"><div class="qno">${esc(q.k)} · Nomor ${x.i + 1}${q.t ? ' · ' + esc(q.t) : ''} · <span class="ad-st ${x.st.c}">${esc(x.st.t)}</span></div>
-          <p class="qtext">${qTxt(q, q.q)}</p>${q.fig ? `<div class="qfig">${q.fig}</div>` : ''}
+          <div class="qtext">${qTxt(q, q.q)}</div>${q.fig ? `<div class="qfig">${q.fig}</div>` : ''}
           ${q.o.map((o, j) => { const key = tkp ? q.s[j] === 5 : j === q.a, mine = x.ans === j; return `<div class="ch${key ? ' right' : mine ? ' wrong' : ''}${mine ? ' mine' : ''}"><span class="b">${L[j]}</span>${q.fo ? o : `<span>${qTxt(q, o)}</span>`}<span class="pt">${tkp ? q.s[j] + ' poin' : ''}${mine ? (key ? ' ✓ jawaban peserta' : ' ✗ jawaban peserta') : key && !tkp ? ' · kunci' : ''}</span></div>`; }).join('')}
           ${q.e ? `<details class="ad-exp"><summary>Pembahasan</summary><div class="exp">${qTxt(q, q.e)}</div></details>` : ''}</article>`;
       }).join('')}</div>`;

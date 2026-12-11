@@ -1,13 +1,13 @@
 /* Mesin ujian pilihan ganda (SKD & psikotes kognitif) + halaman hasil + analisis AI */
 window.EXAM = (() => {
-const { $, esc, shuffle, fmtTime, toast, md, ask, API, S, show, setHash } = APP;
+const { $, esc, rich, shuffle, fmtTime, toast, md, ask, API, S, show, setHash } = APP;
 const FULL = { TWK: { pg: 65, max: 150, n: 30 }, TIU: { pg: 80, max: 175, n: 35 }, TKP: { pg: 166, max: 225, n: 45 } };
 const NAME = { TWK: 'Tes Wawasan Kebangsaan', TIU: 'Tes Intelegensia Umum', TKP: 'Tes Karakteristik Pribadi', Verbal: 'Kemampuan verbal', Numerik: 'Kemampuan numerik', Logika: 'Penalaran logis', Spasial: 'Kemampuan spasial' };
 const L = 'ABCDE';
 const AI_KINDS = ['DRAW']; // jenis tes yang mendapat analisis AI
 let X = null, tick = null;
 
-const txt = (q, v) => q.src === 'db' ? esc(v) : v; // teks dari database selalu di-escape
+const txt = (q, v) => rich(q.src === 'db' ? esc(v) : v); // teks dari database selalu di-escape; tabel "|" dirender
 
 // acak urutan pilihan jawaban (seperti CAT); map[i] = indeks pilihan asli
 function wrap(qs, shuf) { return qs.map(q => ({ q, map: shuf ? shuffle([0, 1, 2, 3, 4].slice(0, q.o.length)) : q.o.map((_, i) => i) })); }
@@ -18,15 +18,18 @@ function build(bank, sections, shuf) {
 }
 /* soal untuk satu bagian dalam paket tertentu: '1' | '2' | '3' | 'A' (acak) */
 const SEED = p => p * 1001; // seed generator TIU per paket (2 → 2002, 3 → 3003, …)
+const P1_OUT = ['tiu15', 'tiu25', 'tiu14', 'tiu24', 'tiu08', 'tiu13'];
 function paketQs(paket, k) {
   // soal Try Out (p > 100) tidak pernah masuk latihan gratis
   const pool = APP.S.banks.SKD.filter(q => q.k === k && q.active !== false && !(q.p > 100));
   if (paket === 'A') {
-    if (k === 'TIU') return [...shuffle(pool).slice(0, 17), ...GEN.make(Object.keys(GEN.GROUPS), 18, 1e6 + Math.floor(Math.random() * 1e9))]; // seed tercatat di id soal → bisa dibuka ulang admin
+    if (k === 'TIU') return [...shuffle(pool).slice(0, 17), ...GEN.acak()]; // soal generator versi 2; seed tercatat di id soal → bisa dibuka ulang admin
     return shuffle(pool).slice(0, FULL[k].n);
   }
   const p = +paket; let qs = pool.filter(q => q.p === p);
   if (k === 'TIU' && p > 1 && qs.length) qs = qs.concat(GEN.paketTIU(SEED(p)));
+  // Paket 1 (soal tulisan): 6 soal numerik lama diganti tipe baru kisi-kisi 2026 (pola tabel, matriks bilangan, taksiran/setara, kecukupan data, membaca tabel, PK tiga data)
+  if (k === 'TIU' && p === 1 && qs.length) qs = qs.filter(q => !P1_OUT.includes(q.id)).concat(GEN.paket1(SEED(1)));
   return qs;
 }
 const PNAME = (p) => p === 'A' ? 'Paket Acak' : 'Paket ' + p;
@@ -93,7 +96,7 @@ function render() {
   const it = X.items[X.i], q = it.q, a = X.ans[X.i], reveal = X.learn && a !== null;
   $('subName').textContent = NAME[q.k] || q.k;
   $('progress').textContent = `Soal ${X.i + 1} dari ${X.items.length} · ${X.ans.filter(x => x !== null).length} terjawab`;
-  $('qcard').innerHTML = `<div class="qno">${esc(q.k)} · Nomor ${X.i + 1}${q.t ? ' · ' + esc(q.t) : ''}</div><p class="qtext">${txt(q, q.q)}</p>` +
+  $('qcard').innerHTML = `<div class="qno">${esc(q.k)} · Nomor ${X.i + 1}${q.t ? ' · ' + esc(q.t) : ''}</div><div class="qtext">${txt(q, q.q)}</div>` +
     (q.fig ? `<div class="qfig">${q.fig}</div>` : '') +
     it.map.map((_, j) => optHTML(it, j, a, reveal)).join('') +
     (reveal ? `<div class="exp"><b>${q.k === 'TKP' ? 'Skor Anda: ' + q.s[a] + ' poin. ' : a === q.a ? 'Benar. ' : 'Kurang tepat. Jawaban: ' + L[it.map.indexOf(q.a)] + '. '}</b>${txt(q, q.e)}</div>` : '');
@@ -223,7 +226,7 @@ function startTopic(sec, tags, judul) {
   X0 = { sec, tags, judul };
   const genTags = tags.filter(t => GEN.GROUPS[t]);
   const hand = shuffle(APP.S.banks.SKD.filter(q => q.k === sec && q.active !== false && !(q.p > 100) && tags.includes(q.t)));
-  const qs = genTags.length ? [...hand.slice(0, 4), ...GEN.make(genTags, 10 - Math.min(4, hand.length))] : hand.slice(0, 10);
+  const qs = genTags.length ? [...hand.slice(0, 4), ...GEN.make(genTags, 10 - Math.min(4, hand.length), undefined, 2)] : hand.slice(0, 10);
   run({ mode: 'TOPIK', kind: 'TOPIK', title: 'Latihan materi: ' + judul, sections: [sec], items: wrap(shuffle(qs), true), learn: true, timeSec: 0 });
 }
 function finishTopic(timeout, dur) {
@@ -309,7 +312,7 @@ const RESULT = (() => {
     const html = items.map((it, i) => {
       if (filter === 'wrong' && !wrong(i)) return ''; if (filter === 'flag' && !flag[i]) return '';
       const q = it.q, a = ans[i];
-      return `<article class="card"><div class="qno">${esc(q.k)} · Nomor ${i + 1}${q.t ? ' · ' + esc(q.t) : ''}${a === null ? ' · tidak dijawab' : ''}</div><p class="qtext">${txt(q, q.q)}</p>${q.fig ? `<div class="qfig">${q.fig}</div>` : ''}` +
+      return `<article class="card"><div class="qno">${esc(q.k)} · Nomor ${i + 1}${q.t ? ' · ' + esc(q.t) : ''}${a === null ? ' · tidak dijawab' : ''}</div><div class="qtext">${txt(q, q.q)}</div>${q.fig ? `<div class="qfig">${q.fig}</div>` : ''}` +
         it.map.map((_, j) => optHTML({ q, map: it.map }, j, a, true, true).replace(/<span class="pt">.*?<\/span>/, q.k === 'TKP' ? `<span class="pt">${q.s[it.map[j]]} poin</span>` : '')).join('') +
         `<div class="exp">${txt(q, q.e)}</div></article>`;
     }).join('');

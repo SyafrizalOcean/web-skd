@@ -7,6 +7,15 @@ const sb = ONLINE ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_
 /* ---------- utilitas ---------- */
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* baris berawalan "|" di teks soal (sudah aman/di-escape) menjadi tabel; baris "|---|" menandai baris judul di atasnya */
+function rich(s) {
+  const L = String(s ?? '').split('\n'), out = []; let rows = [];
+  const flush = () => { if (!rows.length) return; let head = null; if (rows.length > 1 && /^\|[\s:|-]+\|?$/.test(rows[1])) { head = rows[0]; rows = rows.slice(2); }
+    const cells = r => r.replace(/^\||\|$/g, '').split('|').map(c => c.trim()), td = (c, tag) => `<${tag}${c === '?' ? ' class="qm"' : ''}>${c}</${tag}>`;
+    out.push(`<table class="ntab">${head ? '<thead><tr>' + cells(head).map(c => td(c, 'th')).join('') + '</tr></thead>' : ''}<tbody>${rows.map(r => '<tr>' + cells(r).map(c => td(c, 'td')).join('') + '</tr>').join('')}</tbody></table>`); rows = []; };
+  for (const l of L) { if (/^\s*\|.*\|\s*$/.test(l)) rows.push(l.trim()); else { flush(); out.push(l); } }
+  flush(); return out.join('\n').replace(/\n?(<table class="ntab">[\s\S]*?<\/table>)\n?/g, '$1');
+}
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const fmtTime = (s) => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(x).padStart(2, '0'); };
 const fmtDate = (d) => new Date(d).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
@@ -570,5 +579,5 @@ async function boot() {
   else { paintNav(); show('vAuth'); if (urlErr) authMsg('Tautan tidak valid atau sudah kedaluwarsa (' + esc(decodeURIComponent(urlErr[1].replace(/\+/g, ' '))) + '). Silakan minta tautan baru.', 'err'); }
 }
 
-return { $, esc, shuffle, fmtTime, fmtDate, toast, md, ask, local, API, S, show, go, route, setHash, KIND, boot, withBtn, loadBanks, paintRank };
+return { $, esc, rich, shuffle, fmtTime, fmtDate, toast, md, ask, local, API, S, show, go, route, setHash, KIND, boot, withBtn, loadBanks, paintRank };
 })();

@@ -49,8 +49,8 @@ function topic(sec, tid) {
 function dalam(id) { const h = (window.MATERI_DALAM || {})[id]; return h ? `<section class="dalam"><h2><span class="tag">HOTS</span> Pendalaman materi</h2>${wrapT(h)}</section>` : ''; }
 function wrapT(h) { return h.replace(/<table>/g, '<div class="tw"><table>').replace(/<\/table>/g, '</table></div>'); }
 function exCard(q, n) {
-  const t = (v) => q.src === 'db' ? esc(v) : v;
-  return `<article class="card excard" data-n="${n}"><div class="qno">Contoh ${n + 1}${q.t ? ' · ' + esc(q.t) : ''}</div><p class="qtext">${t(q.q)}</p>${q.fig ? `<div class="qfig">${q.fig}</div>` : ''}
+  const t = (v) => APP.rich(q.src === 'db' ? esc(v) : v);
+  return `<article class="card excard" data-n="${n}"><div class="qno">Contoh ${n + 1}${q.t ? ' · ' + esc(q.t) : ''}</div><div class="qtext">${t(q.q)}</div>${q.fig ? `<div class="qfig">${q.fig}</div>` : ''}
     ${q.o.map((o, j) => `<button type="button" class="ch" data-j="${j}"><span class="b">${L[j]}</span>${q.fo ? o : `<span>${t(o)}</span>`}</button>`).join('')}
     <div class="exp hide"><b>${q.k === 'TKP' ? 'Jawaban terbaik: ' + L[q.s.indexOf(5)] + '. ' : 'Jawaban: ' + L[q.a] + '. '}</b>${t(q.e)}</div></article>`;
 }
