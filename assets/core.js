@@ -286,6 +286,7 @@ const errText = (e) => {
   if (/invalid login credentials/i.test(m)) return 'Email atau kata sandi salah.';
   if (/email not confirmed/i.test(m)) return 'Email belum diverifikasi. Buka email verifikasi yang kami kirim saat pendaftaran.';
   if (/already registered|already been registered/i.test(m)) return 'Email ini sudah terdaftar. Silakan masuk atau gunakan "Lupa kata sandi".';
+  if (/email rate limit|over_email_send/i.test(m)) return 'Server email kami sedang sibuk sehingga email verifikasi belum bisa dikirim. Silakan coba lagi sekitar 1 jam lagi. Jika mendesak, hubungi admin HidayatBelajar.';
   if (/rate limit|too many/i.test(m)) return 'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.';
   if (/password should be|at least/i.test(m)) return 'Kata sandi minimal 8 karakter.';
   return m;
