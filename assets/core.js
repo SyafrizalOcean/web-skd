@@ -174,7 +174,7 @@ async function loadBanks() {
 }
 
 /* ---------- tampilan ---------- */
-const VIEWS = ['vAuth', 'vHome', 'vExam', 'vResult', 'vKra', 'vDisc', 'vDraw', 'vHist', 'vAcc', 'vAdmin', 'vMateri', 'vLatihan', 'vPsi', 'vGuide', 'vRoad', 'vTO', 'vAnal'];
+const VIEWS = ['vAuth', 'vHome', 'vExam', 'vResult', 'vKra', 'vDisc', 'vDraw', 'vHist', 'vAcc', 'vAdmin', 'vMateri', 'vLatihan', 'vPsi', 'vGuide', 'vRoad', 'vTO', 'vAnal', 'vFormasi'];
 const FOCUS = ['vExam', 'vKra', 'vDisc', 'vDraw'];
 function show(id) {
   if (id === 'vAuth') paintLanding(); // halaman depan diisi apa pun jalur yang menampilkan halaman masuk
@@ -242,7 +242,7 @@ function paintLanding() {
 }
 /* jenis tes SKD yang menyimpan nilai per materi dan bisa dibuka analisisnya dari riwayat */
 const ANA_KINDS = ['TO', 'SKD-ALL', 'SKD-TWK', 'SKD-TIU', 'SKD-TKP'];
-const PAGES = { beranda: 'vHome', riwayat: 'vHist', analisis: 'vAnal', akun: 'vAcc', admin: 'vAdmin', masuk: 'vAuth', materi: 'vMateri', latihan: 'vLatihan', psikotes: 'vPsi', panduan: 'vGuide', roadmap: 'vRoad', tryout: 'vTO' };
+const PAGES = { beranda: 'vHome', riwayat: 'vHist', analisis: 'vAnal', akun: 'vAcc', admin: 'vAdmin', masuk: 'vAuth', materi: 'vMateri', latihan: 'vLatihan', psikotes: 'vPsi', panduan: 'vGuide', roadmap: 'vRoad', tryout: 'vTO', formasi: 'vFormasi' };
 let skipHash = false;
 function setHash(h) { if (location.hash !== '#' + h) { skipHash = true; location.hash = h; } }
 function go(page) { if (location.hash !== '#' + page) { skipHash = true; location.hash = page; } route(page); }
@@ -264,6 +264,7 @@ function route(page) {
   if (v === 'vGuide') GUIDE.guide();
   if (v === 'vRoad') GUIDE.road();
   if (v === 'vHist') paintHist();
+  if (v === 'vFormasi') window.FORMASI && FORMASI.open();
   if (v === 'vAcc') paintAcc();
   if (v === 'vAdmin') { if (S.profile.role !== 'admin') { toast('Halaman ini khusus admin.'); return go('beranda'); } window.ADMIN && ADMIN.open(); }
   show(v);

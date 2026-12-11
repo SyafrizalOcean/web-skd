@@ -41,6 +41,8 @@ dokumen "Rangkuman Proyek HidayatBelajar SKD". File ini fokus ke kode.
 | `supabase/schema.sql`, `premium.sql` | Skema dasar + premium (idempoten, aman dijalankan ulang) |
 | `supabase/functions/ai-feedback` | Analisis AI tes menggambar (Gemini) |
 | `supabase/functions/lynk-webhook` | Webhook pembayaran lynk.id (Verify JWT OFF) |
+| `assets/formasi.js` | `FORMASI`: halaman Formasi CPNS (#formasi, vFormasi), membaca `data/formasi/*.json` |
+| `scripts/formasi-sync.mjs` + `.github/workflows/formasi.yml` | Sinkron formasi dari API SSCASN (`api-rekrutmen.bkn.go.id/portal/api/event` dan `/spf/<event_id>`) tiap 6 jam via GitHub Actions; commit hanya jika data berubah |
 | `README.md` | Panduan setup untuk pemilik |
 
 ## Jebakan yang sudah pernah terjadi
@@ -71,7 +73,9 @@ dokumen "Rangkuman Proyek HidayatBelajar SKD". File ini fokus ke kode.
 3. Fitur yang butuh DB asli (posisi nilai, akses premium via RLS) dicek pemilik setelah push.
 
 ## Status & riwayat
-- Terakhir diperbarui: 10 Des 2026.
+- Terakhir diperbarui: 11 Des 2026.
+- **11 Des 2026 — Formasi CPNS (fitur gratis):** menu baru "Formasi CPNS" (label Baru) + kartu di halaman depan. Data SSCASN (±28.700 formasi, ±70 MB mentah, tanpa CORS sehingga tidak bisa diambil langsung dari browser) dipadatkan oleh `scripts/formasi-sync.mjs` menjadi kamus string + baris angka (`cols` di file), ringkasan di `data/formasi/index.json`. Filter: pendidikan (aturan cocok seperti SSCASN termasuk "SEMUA JURUSAN", singkatan S1/D3 dinormalisasi), jabatan, lokasi, instansi, jenis formasi, urutan. `CASN_DAFTAR_END` di config.js = batas pendaftaran (21 Des 2026). Uji lokal tanpa internet: `FORMASI_SRC=folder node scripts/formasi-sync.mjs out` (folder berisi event.json, spf-<id>.json).
+- **11 Des 2026 — Detail hasil tes di admin:** tombol Detail (tab Hasil tes) membuka `#admDlg` (`openDetail` di admin.js): nilai per subtes, analisis per materi (`ANALISIS.adminHTML`, tanpa AI), lalu jawaban per soal (peta nomor berwarna, filter benar/salah/kosong/subtes, kunci + jawaban peserta + pembahasan). Soal generator TIU dibuat ulang dari seed di id (`genMap`: paket angka → `paketTIU(EXAM.SEED(p))`, TOn → seed 9000/9500+n·37, Paket Acak → seed di id). Paket Acak kini memakai seed angka (bukan `r`) supaya bisa dibuka ulang; tes lama dengan id `gen-…-r-…` tampil "isi tidak tersimpan". Daftar Hasil tes tidak lagi memuat kolom `detail` (diambil saat Detail diklik). Analisis AI tidak ditampilkan di Detail (keputusan pemilik).
 - **10 Des 2026 — upgrade TO Premium (masukan tester Ajib):** 1.030 soal TO 1–10 ditulis ulang (HOTS; TWK lebih dalam; TIU sesuai kisi-kisi 2026/2027, kunci logika dicek kode; TKP skor 5 tidak pernah opsi terpanjang, posisi kunci seimbang). Dikirim sebagai `11 soal try out HOTS.sql` (di luar repo). Ranking TO: `10 ranking try out.sql` + UI di vTO (`#toRank`, `paintRank`) dan pengaturan nama di vAcc (`#f_rank`). Materi: tambah `data-materi-dalam.js` (pendalaman HOTS 24 topik), tip TKP soal "opsi panjang" diganti, tabel `.prose` dibungkus `.tw` agar bisa digeser di HP. Perbaikan: kolom pelanggaran di riwayat TO.
 - SQL 10 dan 11 sudah dijalankan pemilik; kode di-push (6171be8). Lanjutan: peringkat juga tampil di halaman hasil TO (`#rRank` di vResult, `APP.paintRank(box, {compact, limit, score})`, dipanggil setelah `save()`). Akun admin tidak masuk peringkat (melihat pratinjau pesan). Pesan motivasi bervariasi per posisi: `rankMsg()` di core.js.
 - `SITE_URL` sudah `https://hidayatbelajar.online/` (11 Des 2026); Supabase Auth → URL Configuration memuat domain baru.

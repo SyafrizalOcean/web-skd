@@ -22,7 +22,7 @@ function paketQs(paket, k) {
   // soal Try Out (p > 100) tidak pernah masuk latihan gratis
   const pool = APP.S.banks.SKD.filter(q => q.k === k && q.active !== false && !(q.p > 100));
   if (paket === 'A') {
-    if (k === 'TIU') return [...shuffle(pool).slice(0, 17), ...GEN.make(Object.keys(GEN.GROUPS), 18)];
+    if (k === 'TIU') return [...shuffle(pool).slice(0, 17), ...GEN.make(Object.keys(GEN.GROUPS), 18, 1e6 + Math.floor(Math.random() * 1e9))]; // seed tercatat di id soal → bisa dibuka ulang admin
     return shuffle(pool).slice(0, FULL[k].n);
   }
   const p = +paket; let qs = pool.filter(q => q.p === p);
@@ -321,5 +321,5 @@ const RESULT = (() => {
   return { open };
 })();
 
-return { startSKD, startTO, startKOG, startTopic, RESULT };
+return { startSKD, startTO, startKOG, startTopic, RESULT, SEED };
 })();

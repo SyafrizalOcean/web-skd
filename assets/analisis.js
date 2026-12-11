@@ -49,7 +49,7 @@ function gapHTML(out) {
   return `<div class="an-box"><h3>Jarak ke ambang batas</h3><ul class="an-gap">${li}</ul>${aman}</div>`;
 }
 
-function tableHTML(rs, out) {
+function tableHTML(rs, out, noAct) {
   return SEC.filter(k => rs.some(r => r.sec === k)).map(k => {
     const list = rs.filter(r => r.sec === k).sort((a, b) => skor(k, a) - skor(k, b));
     return `<div class="an-sec"><h3>${k} <small class="mute">${NAMA[k]}</small></h3>${list.map(r => {
@@ -57,7 +57,7 @@ function tableHTML(rs, out) {
       const nilai = k === 'TKP' ? `rata-rata ${(r.pt / r.n).toFixed(1).replace('.', ',')} poin · ${r.ok}/${r.n} jawaban terbaik` : `${r.ok} dari ${r.n} benar`;
       return `<div class="an-row ${st}"><div class="an-nm"><b>${esc(label(k, r.t))}</b><small>${nilai}</small></div>
         <div class="an-bar"><i style="width:${pct}%"></i></div><span class="an-st">${STAT[st]}</span>
-        <div class="an-act">${tp ? `<a class="btn sm" href="#materi-${k}-${tp.id}">Materi</a><button type="button" class="btn sm" data-lat="${k}|${tp.id}">Latihan</button>` : ''}</div></div>`;
+        <div class="an-act">${tp && !noAct ? `<a class="btn sm" href="#materi-${k}-${tp.id}">Materi</a><button type="button" class="btn sm" data-lat="${k}|${tp.id}">Latihan</button>` : ''}</div></div>`;
     }).join('')}</div>`;
   }).join('');
 }
@@ -237,5 +237,14 @@ async function openAttempt(id) {
   if (!a.materi) el.insertAdjacentHTML('beforeend', '<p class="small mute" style="margin-top:10px">Tes ini dikerjakan sebelum pencatatan lengkap per materi, jadi analisis aspek TKP tidak tersedia.</p>');
   render(el, { materi, out, isTO: a.kind === 'TO', title: a.title, score: a.score, id: a.id, created_at: a.created_at, kind: a.kind, paket: a.paket });
 }
-return { render, rows, status, openAttempt, sample, bookHTML };
+/* ringkasan analisis untuk panel admin: tanpa tombol latihan, tren, peringkat, dan kartu e-book */
+function adminHTML(det) {
+  const out = outFromDetail(det.subtes), materi = materiFromDetail(det), ks = SEC.filter(k => out[k]);
+  if (!ks.length) return '';
+  let h = `<section class="subs">${ks.map(k => { const x = out[k]; return `<div class="srow"><div class="nm">${k}<small>${k === 'TKP' ? x.ok + ' jawaban terbaik' : x.ok + ' dari ' + x.n + ' benar'}${x.empty ? ' · ' + x.empty + ' kosong' : ''}</small></div><div class="track"><div class="fill${x.pass ? ' pass' : ''}" style="width:${Math.max(0, Math.min(100, x.v / x.max * 100))}%"></div><div class="pg" style="left:${x.pg / x.max * 100}%"></div></div><div class="v">${x.v} / ${x.max}<small>ambang ${x.pg} · ${x.pass ? 'lolos' : 'belum'}</small></div></div>`; }).join('')}</section>`;
+  const rs = rows(materi);
+  if (!rs.length) return h + '<p class="small mute">Tes ini dikerjakan sebelum pencatatan per materi tersedia.</p>';
+  return h + `<div class="an">${gapHTML(out)}${prioHTML(rs, out, 5).replace(/ <a href="[^"]*">Pelajari materinya<\/a>\./g, '')}${tableHTML(rs, out, true)}</div>`;
+}
+return { render, rows, status, openAttempt, sample, bookHTML, adminHTML };
 })();

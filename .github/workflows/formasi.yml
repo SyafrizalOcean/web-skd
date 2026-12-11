@@ -1,0 +1,33 @@
+# Memperbarui data Formasi CPNS dari portal SSCASN BKN (data/formasi/*.json).
+# Berjalan otomatis setiap 6 jam dan bisa dijalankan manual dari tab Actions → "Sinkron formasi CPNS" → Run workflow.
+# Commit hanya dibuat jika data formasi berubah.
+name: Sinkron formasi CPNS
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: formasi-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Ambil data formasi
+        run: node scripts/formasi-sync.mjs data/formasi
+      - name: Simpan perubahan
+        run: |
+          git add data/formasi
+          if git diff --cached --quiet; then echo "Tidak ada perubahan formasi."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Data formasi CPNS diperbarui otomatis"
+          git pull --rebase origin ${{ github.ref_name }}
+          git push

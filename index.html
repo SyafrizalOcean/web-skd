@@ -33,6 +33,7 @@
     <a href="#beranda" data-v="vHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Beranda</span></a>
     <a href="#panduan" data-v="vGuide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2zM8 7h6M8 11h6"/></svg><span>Panduan SKD</span></a>
     <a href="#roadmap" data-v="vRoad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20c0-4 3-5 7-5s7-1 7-5-3-5-7-5M5 4h.01M19 20h.01"/></svg><span>Roadmap belajar</span></a>
+    <a href="#formasi" data-v="vFormasi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M4 12h16"/></svg><span>Formasi CPNS</span><i class="navtag fm-new">Baru</i></a>
     <a href="#materi" data-v="vMateri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14"/></svg><span>Materi</span></a>
     <div class="sub"><a href="#materi-TWK" data-m="TWK">TWK</a><a href="#materi-TIU" data-m="TIU">TIU</a><a href="#materi-TKP" data-m="TKP">TKP</a></div>
     <p class="grp">Latihan</p>
@@ -102,8 +103,9 @@
     <p class="cdown land-cd hide" id="landCd"></p>
     <section class="sec">
       <h2>Yang Anda dapatkan</h2>
-      <div class="cards">
+      <div class="cards c22">
         <div class="mode"><span class="tag">Gratis</span><h3>10 paket simulasi SKD</h3><p>1.100+ soal TWK, TIU, dan TKP sesuai kisi-kisi 2026/2027, dengan timer, penilaian sistem CAT, dan pembahasan setiap soal.</p></div>
+        <div class="mode"><span class="tag">Gratis</span><h3>Formasi CPNS terbaru</h3><p>Semua formasi CPNS yang dibuka di SSCASN BKN, bisa dicari sesuai jurusan, jabatan, lokasi, dan instansi. Diperbarui otomatis.</p></div>
         <div class="mode"><span class="tag">Gratis</span><h3>Materi, roadmap, dan psikotes</h3><p>24 topik materi dengan latihan singkat, roadmap belajar yang terisi otomatis, serta psikotes kognitif, Kraepelin, kepribadian, dan menggambar.</p></div>
         <div class="mode"><span class="tag" style="background:var(--hi);color:#0a1633">Premium</span><h3>10 Try Out + analisis per materi</h3><p>Soal eksklusif level HOTS dengan pengawasan seperti CAT. Setelah selesai, Anda tahu persis materi mana yang kuat dan mana yang perlu diperkuat.</p></div>
       </div>
@@ -113,6 +115,7 @@
       <div class="tbl"><table class="cmp"><thead><tr><th></th><th>Gratis</th><th>Premium</th></tr></thead><tbody>
         <tr><td>10 paket simulasi SKD + paket acak</td><td>✓</td><td>✓</td></tr>
         <tr><td>Materi per topik, roadmap, psikotes</td><td>✓</td><td>✓</td></tr>
+        <tr><td>Cari formasi CPNS sesuai jurusan</td><td>✓</td><td>✓</td></tr>
         <tr><td>Pembahasan setiap soal dan riwayat nilai</td><td>✓</td><td>✓</td></tr>
         <tr><td>Jarak ke ambang batas dan materi terlemah</td><td>✓</td><td>✓</td></tr>
         <tr><td>10 Try Out eksklusif level HOTS (berpengawasan)</td><td>–</td><td>✓</td></tr>
@@ -308,6 +311,9 @@
 <!-- ============ MATERI ============ -->
 <main id="vMateri" class="wrap hide"><div id="matBody"></div></main>
 
+<!-- ============ FORMASI CPNS ============ -->
+<main id="vFormasi" class="wrap hide"><div id="fmBody"></div></main>
+
 <!-- ============ RIWAYAT ============ -->
 <main id="vHist" class="wrap hide">
   <h1 style="font-size:clamp(28px,4vw,40px);margin-bottom:16px">Riwayat latihan</h1>
@@ -366,6 +372,7 @@
 
 <!-- ============ DIALOG ============ -->
 <div class="dlg hide" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="card"><h3 id="dlgT"></h3><p id="dlgP"></p><div class="row"><button class="btn" id="dlgNo">Kembali</button><span class="sp"></span><button class="btn pri" id="dlgYes">Ya</button></div></div></div>
+<div class="dlg hide" id="admDlg" role="dialog" aria-modal="true" aria-labelledby="admDlgT"><div class="card ad-card"><div class="row ad-top"><h3 id="admDlgT" style="flex:1;margin:0"></h3><button class="btn sm" id="admDlgX">Tutup</button></div><div id="admDlgB" class="ad-body"></div></div></div>
 <div class="dlg hide" id="aiDlg" role="dialog" aria-modal="true" aria-labelledby="aiDlgT"><div class="card" style="max-width:720px"><div class="row" style="margin-bottom:10px"><h3 id="aiDlgT" style="flex:1"></h3><button class="btn sm" id="aiDlgX">Tutup</button></div><div class="ai" style="border:0;padding:0;margin:0"><div class="out" id="aiDlgB"></div></div></div></div>
 <div class="dlg hide" id="qDlg" role="dialog" aria-modal="true" aria-labelledby="qDlgT"><div class="card" style="max-width:760px"><h3 id="qDlgT"></h3><div id="qDlgB" style="margin:12px 0 16px"></div><div class="row"><button class="btn" id="qDel">Hapus</button><span class="sp"></span><button class="btn" id="qCancel">Batal</button><button class="btn pri" id="qSave">Simpan</button></div></div></div>
 <div class="dlg hide" id="rsDlg" role="dialog" aria-modal="true" aria-labelledby="rsT"><div class="card"><h3 id="rsT">Buat kata sandi baru</h3><form id="f_reset" style="display:grid;gap:10px;margin-top:12px"><label class="f">Kata sandi baru<input class="i" id="rsP1" type="password" autocomplete="new-password" minlength="8" required></label><label class="f">Ulangi kata sandi baru<input class="i" id="rsP2" type="password" autocomplete="new-password" minlength="8" required></label><p class="msg hide" id="rsMsg"></p><button class="btn pri" id="rsBtn">Simpan kata sandi</button></form></div></div>
@@ -392,6 +399,7 @@
 <script src="assets/admin.js"></script>
 <script src="assets/materi.js"></script>
 <script src="assets/guide.js"></script>
+<script src="assets/formasi.js"></script>
 <script>APP.boot();</script>
 </body>
 </html>
