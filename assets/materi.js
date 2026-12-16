@@ -21,8 +21,10 @@ function home() {
 }
 function section(sec) {
   const m = M[sec], r = readSet();
-  $('matBody').innerHTML = crumb([['Materi', 'materi'], [sec]]) + `<section class="mhead"><span class="tag">${sec}</span><h1>${esc(m.nama)}</h1><p>${esc(m.desc)}</p><p class="small"><b>${esc(m.info)}</b></p></section>
+  $('matBody').innerHTML = crumb([['Materi', 'materi'], [sec]]) + `<section class="mhead"><span class="tag">${sec}</span><h1>${esc(m.nama)}</h1><p>${esc(m.desc)}</p><p class="small"><b>${esc(m.info)}</b></p>
+  <div class="row" style="margin-top:14px"><button type="button" class="btn pdfbtn" id="mPdfAll"><svg viewBox="0 0 24 24" aria-hidden="true" class="ic"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>Unduh modul ${sec} lengkap (PDF)</button><span class="small mute">${m.topik.length} topik dalam satu file, siap dicetak</span></div></section>
   <ol class="tlist">${m.topik.map((t, i) => { const done = r.has(sec + '-' + t.id); return `<li><a href="#materi-${sec}-${t.id}" class="${done ? 'done' : ''}"><span class="no">${done ? '✓' : i + 1}</span><span class="tx"><b>${esc(t.judul)}</b><small>${esc(t.ringkas)}</small></span><span class="go">Pelajari</span></a></li>`; }).join('')}</ol>`;
+  $('mPdfAll').onclick = e => window.MATPDF && MATPDF.section(e.currentTarget, sec);
 }
 function topic(sec, tid) {
   const m = M[sec], i = m.topik.findIndex(t => t.id === tid), t = m.topik[i];
@@ -30,13 +32,14 @@ function topic(sec, tid) {
   const id = sec + '-' + t.id, done = readSet().has(id), prev = m.topik[i - 1], next = m.topik[i + 1];
   const bank = S.banks.SKD, ex = t.contoh.map(cid => bank.find(q => q.id === cid)).filter(Boolean);
   $('matBody').innerHTML = crumb([['Materi', 'materi'], [sec, 'materi-' + sec], [t.judul]]) +
-    `<article class="prose card"><span class="tag">${sec} · Topik ${i + 1} dari ${m.topik.length}</span><h1>${esc(t.judul)}</h1><p class="lead">${esc(t.ringkas)}</p>${wrapT(t.isi)}${dalam(id)}
+    `<article class="prose card"><div class="row mtop"><span class="tag">${sec} · Topik ${i + 1} dari ${m.topik.length}</span><button type="button" class="btn sm pdfbtn" id="mPdf"><svg viewBox="0 0 24 24" aria-hidden="true" class="ic"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>Unduh PDF</button></div><h1>${esc(t.judul)}</h1><p class="lead">${esc(t.ringkas)}</p>${wrapT(t.isi)}${dalam(id)}
     <div class="tipbox"><h3>Tips mengerjakan soal</h3><ul>${t.tips.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></article>
     <section class="sec"><h2>Contoh soal</h2><p>Coba jawab dulu, lalu lihat pembahasannya.</p><div id="exList">${ex.map((q, n) => exCard(q, n)).join('')}</div></section>
     <section class="mact card"><div><h3>Sudah paham?</h3><p class="mute">Kerjakan 10 soal latihan topik ini dengan pembahasan langsung.</p></div>
       <div class="row"><button class="btn pri" id="mPrac">Latihan 10 soal</button><button class="btn${done ? ' on' : ''}" id="mDone">${done ? '✓ Sudah dipelajari' : 'Tandai sudah dipelajari'}</button></div></section>
     <nav class="mnav">${prev ? `<a class="btn" href="#materi-${sec}-${prev.id}">‹ ${esc(prev.judul)}</a>` : '<span></span>'}${next ? `<a class="btn" href="#materi-${sec}-${next.id}">${esc(next.judul)} ›</a>` : `<a class="btn" href="#materi-${sec}">Kembali ke daftar topik</a>`}</nav>`;
   $('mDone').onclick = () => { const on = !readSet().has(id); markRead(id, on); $('mDone').classList.toggle('on', on); $('mDone').textContent = on ? '✓ Sudah dipelajari' : 'Tandai sudah dipelajari'; };
+  $('mPdf').onclick = e => window.MATPDF && MATPDF.topic(e.currentTarget, sec, t.id);
   $('mPrac').onclick = () => { markRead(id, true); EXAM.startTopic(sec, t.tags, t.judul); };
   $('exList').onclick = e => {
     const b = e.target.closest('button.ch'); if (!b) return;

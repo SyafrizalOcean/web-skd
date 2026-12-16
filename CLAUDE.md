@@ -19,7 +19,7 @@ dokumen "Rangkuman Proyek HidayatBelajar SKD". File ini fokus ke kode.
 - Backend: Supabase project `qzqgqizchxtzsihdtkii` (Auth, Postgres + RLS, fungsi `security definer`,
   Edge Functions Deno). Supabase JS v2 dimuat dari CDN jsdelivr.
 - Urutan `<script>` di index.html: config → fig → data-skd → data-skd2 → gen → data-materi → data-materi-dalam →
-  data-psikotes → core → exam → analisis → psikotes → admin → materi → guide. Variabel global
+  data-psikotes → core → exam → analisis → psikotes → admin → materi → materi-pdf → guide. Variabel global
   dipakai lintas file, jadi urutan ini penting.
 
 ## Peta file
@@ -35,6 +35,7 @@ dokumen "Rangkuman Proyek HidayatBelajar SKD". File ini fokus ke kode.
 | `assets/gen.js`, `fig.js` | Generator soal TIU ber-seed dan gambar SVG (`F.glyph`, `F.matrix`, …). **Dua versi:** `GROUPS` (v1, JANGAN diubah: dipakai Try Out & membuka ulang soal lama) dan `GROUPS2` (v2, tipe kisi-kisi 2026: pola tabel, matriks bilangan, pasangan setara, taksiran, bentuk setara, PK tiga data, kecukupan data, membaca tabel, campuran, papasan). `paketTIU` (v2, seed + 700.000), `paketTIU1` (lama), `paket1`, `acak` (seed ≥ 2e9) |
 | `assets/data-skd.js`, `data-skd2.js` | Soal gratis Paket 1–2 + contoh `p: 0` |
 | `assets/data-materi.js`, `materi.js` | 24 topik materi (TWK 9, TIU 8, TKP 7) |
+| `assets/materi-pdf.js` | `MATPDF.topic(btn, sec, tid)` / `MATPDF.section(btn, sec)`: unduh materi per topik atau modul satu bagian (sampul + daftar isi). Halaman A4 disusun sebagai HTML (kelas `mp-*`, gaya di dalam file, selalu terang), dipecah per blok (tabel/daftar dipotong per baris, judul menempel ke blok berikutnya), difoto html2canvas (`onclone` memindah panggung ke layar) lalu jsPDF; pilihan contoh soal diacak tetap per id; tautan CTA bisa diklik |
 | `assets/data-materi-dalam.js` | `MATERI_DALAM['TWK-uud']` dst.: bagian "Pendalaman materi (HOTS)" per topik, dirender `dalam()` di materi.js |
 | `assets/data-psikotes.js`, `psikotes.js` | Psikotes: kognitif, Kraepelin, DISC, menggambar |
 | `assets/style.css` | Tema navy-emas, `light-dark()`, `:root[data-theme=…]` |
@@ -75,7 +76,7 @@ dokumen "Rangkuman Proyek HidayatBelajar SKD". File ini fokus ke kode.
 
 ## Status & riwayat
 - Terakhir diperbarui: 16 Des 2026.
-- **16 Des 2026 — admin:** kartu ke-4 Ringkasan kini `simCard()` (nilai tertinggi simulasi SKD lengkap + bar terhadap total ambang 311 + "x dari n lolos"), bukan persentase lolos yang sering 0%. Detail "Latihan materi" (kind `TOPIK`) dulu hampir kosong karena tidak menyimpan jawaban: kini `finishTopic` menyimpan `detail.jawaban` + `detail.soal` (isi soal generator, karena diacak tanpa seed); admin membaca `det.soal`. TOPIK lama menampilkan catatan. `openDetail` kini dibungkus try/catch dan token (klik cepat tidak saling menimpa). Lanjutan: Detail tidak tampil di laptop pemilik karena pemblokir iklan menyembunyikan kelas `ad-*`; semua kelas/id Detail diganti `hd-*`/`hdq`/`hdF`/`hdQ`.
+- **16 Des 2026 — admin:** kartu ke-4 Ringkasan kini `simCard()` (nilai tertinggi simulasi SKD lengkap + bar terhadap total ambang 311 + "x dari n lolos"), bukan persentase lolos yang sering 0%. Detail "Latihan materi" (kind `TOPIK`) dulu hampir kosong karena tidak menyimpan jawaban: kini `finishTopic` menyimpan `detail.jawaban` + `detail.soal` (isi soal generator, karena diacak tanpa seed); admin membaca `det.soal`. TOPIK lama menampilkan catatan. **Unduh PDF materi:** tombol "Unduh PDF" di tiap topik dan "Unduh modul X lengkap (PDF)" di daftar topik (`assets/materi-pdf.js`). Ukuran: per topik ±0,8 MB, modul TWK 41 halaman ±9 MB. `openDetail` kini dibungkus try/catch dan token (klik cepat tidak saling menimpa). Lanjutan: Detail tidak tampil di laptop pemilik karena pemblokir iklan menyembunyikan kelas `ad-*`; semua kelas/id Detail diganti `hd-*`/`hdq`/`hdF`/`hdQ`.
 - **11 Des 2026 (sesi 2) — TIU sesuai kisi-kisi 674/2026 + Formasi v2 (masukan tester Emir):**
   - TIU: 15 generator baru level HOTS (lihat `GROUPS2`), kunci dicek otomatis (3.000 sampel/tipe: opsi unik, satu kunci, taksiran = opsi terdekat, bentuk setara tepat satu). Paket 2–10 & Paket Acak & latihan topik memakai v2; Paket 1 mengganti 6 soal numerik lama (`P1_OUT` di exam.js) dengan `GEN.paket1`. Tabel di soal ditulis sebagai baris berawalan `|` dan dirender `APP.rich()` (core.js) — juga berlaku untuk soal DB yang di-escape. `.qtext` kini `<div>`.
   - Try Out: file `12 soal TIU kisi-kisi 2026 Try Out.sql` (di luar repo) menonaktifkan `toN-tiu-18,20,21,23,27,28` dan menambah `toN-tiu-29..34` (pola tabel, matriks bilangan, taksiran/setara, PK tiga data, kecukupan data, membaca tabel). Jumlah TIU TO tetap 28 tulisan + 7 gambar.
