@@ -612,27 +612,27 @@ table.rk tr.gap td{text-align:center;color:var(--mute);padding:2px}
 .rk-msg li b{color:var(--acc)}
 
 /* panel admin: detail hasil tes */
-.dlg .card.ad-card{max-width:980px;padding:0;display:flex;flex-direction:column;max-height:94vh;overflow:hidden}
-.ad-top{padding:16px 20px;border-bottom:1px solid var(--line)}
-.ad-body{padding:16px 20px 24px;overflow:auto}
-.ad-body p{margin:0 0 10px}
-.ad-total{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:4px 0 14px}
-.ad-total b{font-size:40px;line-height:1}.ad-total span{color:var(--mute)}
-.ad-total em{font-style:normal;font-weight:700;margin-left:auto}.ad-total .ok,.ad-st.benar{color:var(--ok)}.ad-total .bad,.ad-st.salah{color:var(--bad)}
-.ad-st{font-weight:800}.ad-st.cukup{color:var(--gold)}.ad-st.kosong,.ad-st.na{color:var(--mute)}
-.ad-body .an{margin-top:8px}
-.ad-h{font-size:20px;margin:22px 0 6px}
-.ad-f{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.ad-f .on{background:var(--lead);color:var(--paper);border-color:var(--lead)}
-.ad-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:5px;margin:10px 0 16px}
-.ad-grid a{display:grid;place-items:center;height:34px;border-radius:8px;font-weight:700;font-size:13px;text-decoration:none;border:2px solid var(--line);color:var(--ink)}
-.ad-grid a.benar{background:var(--ok);border-color:var(--ok);color:#fff}.ad-grid a.salah{background:var(--bad);border-color:var(--bad);color:#fff}.ad-grid a.cukup{border-color:var(--gold);background:var(--soft)}
-.ad-q{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px;scroll-margin-top:10px}
-.ad-q .qtext{font-size:16px;margin:6px 0 12px}
-.ad-q .ch{min-height:44px;padding:8px 12px;margin-bottom:6px;cursor:default}
-.ad-q .ch.mine{box-shadow:inset 0 0 0 1px currentColor}
-.ad-exp summary{cursor:pointer;font-weight:700;margin-top:8px;color:var(--acc)}
-.ad-raw{white-space:pre-wrap;font-size:13px;background:var(--soft);padding:12px;border-radius:10px;max-height:300px;overflow:auto}
-.ad-q .ch.wrong.mine{background:color-mix(in srgb,var(--bad) 10%,transparent)}.ad-q .ch.wrong.mine .pt{color:var(--bad)}.ad-q .ch.right .pt{color:var(--ok)}
+.dlg .card.hd-card{max-width:980px;padding:0;display:flex;flex-direction:column;max-height:94vh;overflow:hidden}
+.hd-top{padding:16px 20px;border-bottom:1px solid var(--line)}
+.hd-body{padding:16px 20px 24px;overflow:auto}
+.hd-body p{margin:0 0 10px}
+.hd-total{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:4px 0 14px}
+.hd-total b{font-size:40px;line-height:1}.hd-total span{color:var(--mute)}
+.hd-total em{font-style:normal;font-weight:700;margin-left:auto}.hd-total .ok,.hd-st.benar{color:var(--ok)}.hd-total .bad,.hd-st.salah{color:var(--bad)}
+.hd-st{font-weight:800}.hd-st.cukup{color:var(--gold)}.hd-st.kosong,.hd-st.na{color:var(--mute)}
+.hd-body .an{margin-top:8px}
+.hd-h{font-size:20px;margin:22px 0 6px}
+.hd-f{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.hd-f .on{background:var(--lead);color:var(--paper);border-color:var(--lead)}
+.hd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:5px;margin:10px 0 16px}
+.hd-grid a{display:grid;place-items:center;height:34px;border-radius:8px;font-weight:700;font-size:13px;text-decoration:none;border:2px solid var(--line);color:var(--ink)}
+.hd-grid a.benar{background:var(--ok);border-color:var(--ok);color:#fff}.hd-grid a.salah{background:var(--bad);border-color:var(--bad);color:#fff}.hd-grid a.cukup{border-color:var(--gold);background:var(--soft)}
+.hd-q{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px;scroll-margin-top:10px}
+.hd-q .qtext{font-size:16px;margin:6px 0 12px}
+.hd-q .ch{min-height:44px;padding:8px 12px;margin-bottom:6px;cursor:default}
+.hd-q .ch.mine{box-shadow:inset 0 0 0 1px currentColor}
+.hd-exp summary{cursor:pointer;font-weight:700;margin-top:8px;color:var(--acc)}
+.hd-raw{white-space:pre-wrap;font-size:13px;background:var(--soft);padding:12px;border-radius:10px;max-height:300px;overflow:auto}
+.hd-q .ch.wrong.mine{background:color-mix(in srgb,var(--bad) 10%,transparent)}.hd-q .ch.wrong.mine .pt{color:var(--bad)}.hd-q .ch.right .pt{color:var(--ok)}
 .cards.c22{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (max-width:700px){.cards.c22{grid-template-columns:1fr}}
 

@@ -51,6 +51,7 @@ dokumen "Rangkuman Proyek HidayatBelajar SKD". File ini fokus ke kode.
 - Id elemen bisa kembar di dua view (mis. `#anTrend` di vResult dan vAnal). Selalu cari elemen di dalam kontainernya.
 - Bank soal dimuat bertahap dengan `.range()` (batas 1.000 baris Supabase).
 - Opsi soal diacak saat tampil, jadi **pembahasan tidak boleh menyebut huruf opsi**.
+- **Jangan pakai nama kelas/id berawalan `ad-`, `ads`, `advert`, `banner`, `sponsor`.** Pemblokir iklan (uBlock/AdBlock) menyembunyikannya: dialog Detail admin dulu kosong di laptop pemilik karena `.ad-card`/`.ad-body` (kini `hd-…`).
 - Soal gambar selalu di atas kartu putih (juga di tema gelap) agar istilah hitam/kosong/berarsir tetap benar.
 
 ## Basis data (ringkas)
@@ -74,7 +75,7 @@ dokumen "Rangkuman Proyek HidayatBelajar SKD". File ini fokus ke kode.
 
 ## Status & riwayat
 - Terakhir diperbarui: 16 Des 2026.
-- **16 Des 2026 — admin:** kartu ke-4 Ringkasan kini `simCard()` (nilai tertinggi simulasi SKD lengkap + bar terhadap total ambang 311 + "x dari n lolos"), bukan persentase lolos yang sering 0%. Detail "Latihan materi" (kind `TOPIK`) dulu hampir kosong karena tidak menyimpan jawaban: kini `finishTopic` menyimpan `detail.jawaban` + `detail.soal` (isi soal generator, karena diacak tanpa seed); admin membaca `det.soal`. TOPIK lama menampilkan catatan. `openDetail` kini dibungkus try/catch dan token (klik cepat tidak saling menimpa).
+- **16 Des 2026 — admin:** kartu ke-4 Ringkasan kini `simCard()` (nilai tertinggi simulasi SKD lengkap + bar terhadap total ambang 311 + "x dari n lolos"), bukan persentase lolos yang sering 0%. Detail "Latihan materi" (kind `TOPIK`) dulu hampir kosong karena tidak menyimpan jawaban: kini `finishTopic` menyimpan `detail.jawaban` + `detail.soal` (isi soal generator, karena diacak tanpa seed); admin membaca `det.soal`. TOPIK lama menampilkan catatan. `openDetail` kini dibungkus try/catch dan token (klik cepat tidak saling menimpa). Lanjutan: Detail tidak tampil di laptop pemilik karena pemblokir iklan menyembunyikan kelas `ad-*`; semua kelas/id Detail diganti `hd-*`/`hdq`/`hdF`/`hdQ`.
 - **11 Des 2026 (sesi 2) — TIU sesuai kisi-kisi 674/2026 + Formasi v2 (masukan tester Emir):**
   - TIU: 15 generator baru level HOTS (lihat `GROUPS2`), kunci dicek otomatis (3.000 sampel/tipe: opsi unik, satu kunci, taksiran = opsi terdekat, bentuk setara tepat satu). Paket 2–10 & Paket Acak & latihan topik memakai v2; Paket 1 mengganti 6 soal numerik lama (`P1_OUT` di exam.js) dengan `GEN.paket1`. Tabel di soal ditulis sebagai baris berawalan `|` dan dirender `APP.rich()` (core.js) — juga berlaku untuk soal DB yang di-escape. `.qtext` kini `<div>`.
   - Try Out: file `12 soal TIU kisi-kisi 2026 Try Out.sql` (di luar repo) menonaktifkan `toN-tiu-18,20,21,23,27,28` dan menambah `toN-tiu-29..34` (pola tabel, matriks bilangan, taksiran/setara, PK tiga data, kecukupan data, membaca tabel). Jumlah TIU TO tetap 28 tulisan + 7 gambar.

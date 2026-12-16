@@ -137,7 +137,7 @@ async function renderDetail(a, tok) {
   if (tok !== detTok) return; // admin sudah membuka detail lain
   const viol = Array.isArray(det.pelanggaran) ? det.pelanggaran.length : null;
   let h = `<p class="small mute">${esc(a.profiles?.email || '')} · ${esc(fmtDate(a.created_at))}${a.duration_sec ? ' · ' + Math.round(a.duration_sec / 60) + ' menit' : ''}${viol != null ? ' · pelanggaran pengawasan: ' + viol : ''}</p>
-    <div class="ad-total"><b>${a.score ?? '–'}</b><span>${a.max_score ? 'dari ' + a.max_score + ' poin' : ''}</span>${a.passed === true ? '<em class="ok">Lolos ambang batas</em>' : a.passed === false ? '<em class="bad">Belum lolos ambang batas</em>' : ''}</div>`;
+    <div class="hd-total"><b>${a.score ?? '–'}</b><span>${a.max_score ? 'dari ' + a.max_score + ' poin' : ''}</span>${a.passed === true ? '<em class="ok">Lolos ambang batas</em>' : a.passed === false ? '<em class="bad">Belum lolos ambang batas</em>' : ''}</div>`;
   if (window.ANALISIS && det.subtes) h += ANALISIS.adminHTML(det);
   else if (det.per_aspek || det.per_materi) h += `<div class="an-box"><h3>Rincian</h3><ul>${Object.entries(det.per_aspek || det.per_materi).map(([k, v]) => `<li><b>${esc(k)}</b>: ${esc(typeof v === 'object' ? JSON.stringify(v) : v)}</li>`).join('')}</ul></div>`;
   const jw = Array.isArray(det.jawaban) ? det.jawaban : [];
@@ -147,26 +147,26 @@ async function renderDetail(a, tok) {
     const bank = new Map([...(S.banks.SKD || []), ...(S.banks.KOG || [])].map(q => [q.id, q])), gm = genMap(det.paket, jw.map(x => x[0])), saved = det.soal || {};
     const items = jw.map(([id, ans], i) => { const q = bank.get(id) || (saved[id] && Array.isArray(saved[id].o) ? { id, ...saved[id] } : null) || gm.get(String(id).replace(/-\d+$/, '')); return { i, id, ans, q, st: q ? qStatus(q, ans) : { c: 'na', t: 'Soal tidak tersedia' } }; });
     const cnt = c => items.filter(x => x.st.c === c).length, secs = [...new Set(items.filter(x => x.q).map(x => x.q.k))];
-    h += `<h3 class="ad-h">Jawaban per soal</h3><p class="small mute">Urutan sesuai yang dikerjakan peserta. Pilihan ditampilkan dalam urutan asli (di layar peserta urutannya diacak).</p>
-      <div class="ad-f" id="adF"><button class="btn sm on" data-f="all">Semua (${items.length})</button><button class="btn sm" data-f="benar">Benar (${cnt('benar')})</button><button class="btn sm" data-f="salah">Salah / kurang (${cnt('salah') + cnt('cukup')})</button><button class="btn sm" data-f="kosong">Kosong (${cnt('kosong')})</button>${secs.map(k => `<button class="btn sm" data-f="k:${esc(k)}">${esc(k)}</button>`).join('')}</div>
-      <div class="ad-grid">${items.map(x => `<a href="#adq${x.i}" class="${x.st.c}" title="${esc(x.st.t)}">${x.i + 1}</a>`).join('')}</div>
-      <div id="adQ">${items.map(x => {
+    h += `<h3 class="hd-h">Jawaban per soal</h3><p class="small mute">Urutan sesuai yang dikerjakan peserta. Pilihan ditampilkan dalam urutan asli (di layar peserta urutannya diacak).</p>
+      <div class="hd-f" id="hdF"><button class="btn sm on" data-f="all">Semua (${items.length})</button><button class="btn sm" data-f="benar">Benar (${cnt('benar')})</button><button class="btn sm" data-f="salah">Salah / kurang (${cnt('salah') + cnt('cukup')})</button><button class="btn sm" data-f="kosong">Kosong (${cnt('kosong')})</button>${secs.map(k => `<button class="btn sm" data-f="k:${esc(k)}">${esc(k)}</button>`).join('')}</div>
+      <div class="hd-grid">${items.map(x => `<a href="#hdq${x.i}" class="${x.st.c}" title="${esc(x.st.t)}">${x.i + 1}</a>`).join('')}</div>
+      <div id="hdQ">${items.map(x => {
         const q = x.q;
-        if (!q) return `<article class="ad-q na" data-c="na" id="adq${x.i}"><div class="qno">Nomor ${x.i + 1} · <span class="ad-st na">${x.st.t}</span></div><p class="small mute">${String(x.id).startsWith('gen-') ? 'Soal hitungan acak dari generator pada tes lama, isinya tidak tersimpan.' : 'Soal ' + esc(x.id) + ' sudah dihapus dari bank soal.'} Jawaban peserta: ${x.ans == null ? 'kosong' : 'pilihan ke-' + (x.ans + 1)}.</p></article>`;
+        if (!q) return `<article class="hd-q na" data-c="na" id="hdq${x.i}"><div class="qno">Nomor ${x.i + 1} · <span class="hd-st na">${x.st.t}</span></div><p class="small mute">${String(x.id).startsWith('gen-') ? 'Soal hitungan acak dari generator pada tes lama, isinya tidak tersimpan.' : 'Soal ' + esc(x.id) + ' sudah dihapus dari bank soal.'} Jawaban peserta: ${x.ans == null ? 'kosong' : 'pilihan ke-' + (x.ans + 1)}.</p></article>`;
         const tkp = !!q.s && q.k === 'TKP';
-        return `<article class="ad-q" data-c="${x.st.c}" data-k="${esc(q.k)}" id="adq${x.i}"><div class="qno">${esc(q.k)} · Nomor ${x.i + 1}${q.t ? ' · ' + esc(q.t) : ''} · <span class="ad-st ${x.st.c}">${esc(x.st.t)}</span></div>
+        return `<article class="hd-q" data-c="${x.st.c}" data-k="${esc(q.k)}" id="hdq${x.i}"><div class="qno">${esc(q.k)} · Nomor ${x.i + 1}${q.t ? ' · ' + esc(q.t) : ''} · <span class="hd-st ${x.st.c}">${esc(x.st.t)}</span></div>
           <div class="qtext">${qTxt(q, q.q)}</div>${q.fig ? `<div class="qfig">${q.fig}</div>` : ''}
           ${q.o.map((o, j) => { const key = tkp ? q.s[j] === 5 : j === q.a, mine = x.ans === j; return `<div class="ch${key ? ' right' : mine ? ' wrong' : ''}${mine ? ' mine' : ''}"><span class="b">${L[j]}</span>${q.fo ? o : `<span>${qTxt(q, o)}</span>`}<span class="pt">${tkp ? q.s[j] + ' poin' : ''}${mine ? (key ? ' ✓ jawaban peserta' : ' ✗ jawaban peserta') : key && !tkp ? ' · kunci' : ''}</span></div>`; }).join('')}
-          ${q.e ? `<details class="ad-exp"><summary>Pembahasan</summary><div class="exp">${qTxt(q, q.e)}</div></details>` : ''}</article>`;
+          ${q.e ? `<details class="hd-exp"><summary>Pembahasan</summary><div class="exp">${qTxt(q, q.e)}</div></details>` : ''}</article>`;
       }).join('')}</div>`;
   } else if (det.subtes || a.kind === 'TOPIK') h += `<p class="msg" style="margin-top:14px">Daftar jawaban per soal tidak tercatat untuk tes ini.${a.kind === 'TOPIK' ? ' Latihan materi baru menyimpan jawaban per soal mulai 16 Des 2026; tes sebelum itu hanya punya rekap di atas.' : ''}</p>`;
-  if (!det.subtes && !jw.length && a.kind !== 'TOPIK') { const d = { ...det }; h += `<details style="margin-top:14px"><summary>Data tes</summary><pre class="ad-raw">${esc(JSON.stringify(d, null, 2))}</pre></details>`; }
+  if (!det.subtes && !jw.length && a.kind !== 'TOPIK') { const d = { ...det }; h += `<details style="margin-top:14px"><summary>Data tes</summary><pre class="hd-raw">${esc(JSON.stringify(d, null, 2))}</pre></details>`; }
   if (tok !== detTok) return;
   body.innerHTML = h; body.scrollTop = 0;
-  const f = $('adF');
+  const f = $('hdF');
   if (f) f.onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; f.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); const v = b.dataset.f;
-    body.querySelectorAll('.ad-q').forEach(el => { const c = el.dataset.c; el.classList.toggle('hide', !(v === 'all' || (v === 'salah' ? c === 'salah' || c === 'cukup' : v.startsWith('k:') ? el.dataset.k === v.slice(2) : c === v))); }); };
-  body.querySelectorAll('.ad-grid a').forEach(x => x.onclick = e => { e.preventDefault(); const t = body.querySelector(x.getAttribute('href')); if (t) { t.classList.remove('hide'); t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+    body.querySelectorAll('.hd-q').forEach(el => { const c = el.dataset.c; el.classList.toggle('hide', !(v === 'all' || (v === 'salah' ? c === 'salah' || c === 'cukup' : v.startsWith('k:') ? el.dataset.k === v.slice(2) : c === v))); }); };
+  body.querySelectorAll('.hd-grid a').forEach(x => x.onclick = e => { e.preventDefault(); const t = body.querySelector(x.getAttribute('href')); if (t) { t.classList.remove('hide'); t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
 }
 $('admDlgX').onclick = () => $('admDlg').classList.add('hide');
 $('admDlg').onclick = e => { if (e.target.id === 'admDlg') $('admDlg').classList.add('hide'); };
