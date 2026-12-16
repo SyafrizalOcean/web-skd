@@ -243,7 +243,9 @@ function finishTopic(timeout, dur) {
     note: tk ? 'Garis kuning menandai 60%. Untuk lolos TKP, targetkan rata-rata minimal 3,7 poin per soal (74%).' : 'Garis kuning menandai 60%.',
     review: { items: X.items, ans: X.ans, flag: X.flag },
     again: () => startTopic(X0.sec, X0.tags, X0.judul),
-    attempt: { kind: 'TOPIK', title: X.title, score: tk ? pts : ok, max_score: tk ? n * 5 : n, passed: null, duration_sec: dur, detail: { bagian: sec, per_materi: summary.per_materi } },
+    attempt: { kind: 'TOPIK', title: X.title, score: tk ? pts : ok, max_score: tk ? n * 5 : n, passed: null, duration_sec: dur, detail: { bagian: sec, per_materi: summary.per_materi, jawaban: X.items.map((t, i) => [t.q.id, X.ans[i]]),
+      // soal generator diacak tanpa seed, jadi isinya disimpan agar bisa dibuka lagi di admin
+      soal: Object.fromEntries(X.items.filter(t => String(t.q.id).startsWith('gen-')).map(({ q }) => [q.id, { k: q.k, t: q.t, q: q.q, o: q.o, a: q.a, s: q.s, e: q.e, fig: q.fig, fo: q.fo }])) } },
     ai: { kind: 'SKD', summary }
   });
 }

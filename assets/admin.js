@@ -29,17 +29,27 @@ async function loadAtt() { atts = must(await sb.from('attempts').select('id,user
 async function paintSum() {
   await Promise.all([loadUsers(), loadAtt()]);
   const wk = Date.now() - 7 * 864e5, last7 = atts.filter(a => new Date(a.created_at) > wk).length;
-  const full = atts.filter(a => a.kind === 'SKD-ALL'), passRate = full.length ? Math.round(full.filter(a => a.passed).length / full.length * 100) + '%' : '–';
+  const full = atts.filter(a => a.kind === 'SKD-ALL');
   const by = {}; atts.forEach(a => { const x = (by[a.kind] ||= { n: 0, s: 0, m: 0 }); x.n++; if (a.max_score) { x.s += a.score / a.max_score; x.m++; } });
   const active = new Set(atts.filter(a => new Date(a.created_at) > wk).map(a => a.user_id)).size;
   $('admBody').innerHTML = `<div class="stats">
     <div class="stat"><b>${users.length}</b><span>pengguna terdaftar</span></div>
     <div class="stat"><b>${active}</b><span>pengguna aktif 7 hari</span></div>
     <div class="stat"><b>${last7}</b><span>tes dikerjakan 7 hari</span></div>
-    <div class="stat"><b>${passRate}</b><span>lolos simulasi SKD lengkap</span></div></div>
+    ${simCard(full)}</div>
     <h3 style="margin:24px 0 10px;font-size:20px">Per jenis tes</h3>
     <div class="tbl"><table class="stack"><thead><tr><th>Tes</th><th class="n">Dikerjakan</th><th class="n">Rata-rata nilai</th></tr></thead><tbody>${Object.entries(by).sort((a, b) => b[1].n - a[1].n).map(([k, x]) => `<tr><td>${esc(KIND[k] || k)}</td><td class="n">${x.n}</td><td class="n">${x.m ? Math.round(x.s / x.m * 100) + '%' : '–'}</td></tr>`).join('') || '<tr><td colspan="3" class="mute">Belum ada data.</td></tr>'}</tbody></table></div>
     <p class="small mute" style="margin-top:10px">Data dihitung dari 1.000 tes terakhir.</p>`;
+}
+
+/* kartu simulasi SKD lengkap: tampilkan nilai tertinggi + jumlah lolos, bukan persentase lolos yang sering 0% */
+function simCard(full) {
+  if (!full.length) return '<div class="stat"><b>–</b><span>belum ada simulasi SKD lengkap</span></div>';
+  const best = full.reduce((m, a) => (a.score ?? 0) > (m.score ?? 0) ? a : m, full[0]), lolos = full.filter(a => a.passed).length;
+  const pct = best.max_score ? Math.min(100, best.score / best.max_score * 100) : 0, gate = 311 / 550 * 100; // 65 + 80 + 166
+  return `<div class="stat sim"><b>${esc(best.score ?? '–')}${best.max_score ? `<small> / ${esc(best.max_score)}</small>` : ''}</b><span>nilai tertinggi simulasi lengkap</span>
+    <div class="sim-bar" title="Garis = total ambang batas 311"><i style="width:${pct}%"></i><u style="left:${gate}%"></u></div>
+    <em class="${lolos ? 'ok' : ''}">${lolos ? `${lolos} dari ${full.length} lolos ambang batas` : `${full.length} percobaan · belum ada yang lolos`}</em></div>`;
 }
 
 /* ---------- pengguna ---------- */
@@ -108,14 +118,23 @@ function qStatus(q, a) {
   if (q.k === 'TKP' || q.s) { const p = q.s[a]; return { c: p === 5 ? 'benar' : p >= 3 ? 'cukup' : 'salah', t: p + ' poin' }; }
   return a === q.a ? { c: 'benar', t: 'Benar' } : { c: 'salah', t: 'Salah' };
 }
+let detTok = 0;
 async function openDetail(a) {
+  const dlg = $('admDlg'), body = $('admDlgB');
+  if (!a) { toast('Data tes tidak ditemukan. Muat ulang tab Hasil tes.'); return; }
+  const tok = ++detTok;
+  try { await renderDetail(a, tok); }
+  catch (x) { console.error(x); if (tok === detTok) body.innerHTML = `<p class="msg err">Detail gagal ditampilkan: ${esc(x.message || x)}</p>`; }
+}
+async function renderDetail(a, tok) {
   const dlg = $('admDlg'), body = $('admDlgB');
   $('admDlgT').textContent = `${KIND[a.kind] || a.kind} · ${a.profiles?.full_name || a.profiles?.email || ''}`;
   body.innerHTML = '<p class="mute"><span class="spin"></span> Memuat detail…</p>';
   dlg.classList.remove('hide');
   let det;
   try { det = must(await sb.from('attempts').select('detail').eq('id', a.id).single()).detail || {}; }
-  catch (x) { body.innerHTML = `<p class="msg err">${esc(x.message)}</p>`; return; }
+  catch (x) { if (tok === detTok) body.innerHTML = `<p class="msg err">${esc(x.message)}</p>`; return; }
+  if (tok !== detTok) return; // admin sudah membuka detail lain
   const viol = Array.isArray(det.pelanggaran) ? det.pelanggaran.length : null;
   let h = `<p class="small mute">${esc(a.profiles?.email || '')} · ${esc(fmtDate(a.created_at))}${a.duration_sec ? ' · ' + Math.round(a.duration_sec / 60) + ' menit' : ''}${viol != null ? ' · pelanggaran pengawasan: ' + viol : ''}</p>
     <div class="ad-total"><b>${a.score ?? '–'}</b><span>${a.max_score ? 'dari ' + a.max_score + ' poin' : ''}</span>${a.passed === true ? '<em class="ok">Lolos ambang batas</em>' : a.passed === false ? '<em class="bad">Belum lolos ambang batas</em>' : ''}</div>`;
@@ -124,8 +143,9 @@ async function openDetail(a) {
   const jw = Array.isArray(det.jawaban) ? det.jawaban : [];
   if (jw.length) {
     if (!S.banks.SKD) await APP.loadBanks();
-    const bank = new Map([...(S.banks.SKD || []), ...(S.banks.KOG || [])].map(q => [q.id, q])), gm = genMap(det.paket, jw.map(x => x[0]));
-    const items = jw.map(([id, ans], i) => { const q = bank.get(id) || gm.get(String(id).replace(/-\d+$/, '')); return { i, id, ans, q, st: q ? qStatus(q, ans) : { c: 'na', t: 'Soal tidak tersedia' } }; });
+    if (tok !== detTok) return;
+    const bank = new Map([...(S.banks.SKD || []), ...(S.banks.KOG || [])].map(q => [q.id, q])), gm = genMap(det.paket, jw.map(x => x[0])), saved = det.soal || {};
+    const items = jw.map(([id, ans], i) => { const q = bank.get(id) || (saved[id] && Array.isArray(saved[id].o) ? { id, ...saved[id] } : null) || gm.get(String(id).replace(/-\d+$/, '')); return { i, id, ans, q, st: q ? qStatus(q, ans) : { c: 'na', t: 'Soal tidak tersedia' } }; });
     const cnt = c => items.filter(x => x.st.c === c).length, secs = [...new Set(items.filter(x => x.q).map(x => x.q.k))];
     h += `<h3 class="ad-h">Jawaban per soal</h3><p class="small mute">Urutan sesuai yang dikerjakan peserta. Pilihan ditampilkan dalam urutan asli (di layar peserta urutannya diacak).</p>
       <div class="ad-f" id="adF"><button class="btn sm on" data-f="all">Semua (${items.length})</button><button class="btn sm" data-f="benar">Benar (${cnt('benar')})</button><button class="btn sm" data-f="salah">Salah / kurang (${cnt('salah') + cnt('cukup')})</button><button class="btn sm" data-f="kosong">Kosong (${cnt('kosong')})</button>${secs.map(k => `<button class="btn sm" data-f="k:${esc(k)}">${esc(k)}</button>`).join('')}</div>
@@ -139,8 +159,9 @@ async function openDetail(a) {
           ${q.o.map((o, j) => { const key = tkp ? q.s[j] === 5 : j === q.a, mine = x.ans === j; return `<div class="ch${key ? ' right' : mine ? ' wrong' : ''}${mine ? ' mine' : ''}"><span class="b">${L[j]}</span>${q.fo ? o : `<span>${qTxt(q, o)}</span>`}<span class="pt">${tkp ? q.s[j] + ' poin' : ''}${mine ? (key ? ' ✓ jawaban peserta' : ' ✗ jawaban peserta') : key && !tkp ? ' · kunci' : ''}</span></div>`; }).join('')}
           ${q.e ? `<details class="ad-exp"><summary>Pembahasan</summary><div class="exp">${qTxt(q, q.e)}</div></details>` : ''}</article>`;
       }).join('')}</div>`;
-  } else if (det.subtes) h += '<p class="small mute" style="margin-top:14px">Daftar jawaban per soal tidak tercatat untuk tes ini.</p>';
-  if (!det.subtes && !jw.length) { const d = { ...det }; h += `<details style="margin-top:14px"><summary>Data tes</summary><pre class="ad-raw">${esc(JSON.stringify(d, null, 2))}</pre></details>`; }
+  } else if (det.subtes || a.kind === 'TOPIK') h += `<p class="msg" style="margin-top:14px">Daftar jawaban per soal tidak tercatat untuk tes ini.${a.kind === 'TOPIK' ? ' Latihan materi baru menyimpan jawaban per soal mulai 16 Des 2026; tes sebelum itu hanya punya rekap di atas.' : ''}</p>`;
+  if (!det.subtes && !jw.length && a.kind !== 'TOPIK') { const d = { ...det }; h += `<details style="margin-top:14px"><summary>Data tes</summary><pre class="ad-raw">${esc(JSON.stringify(d, null, 2))}</pre></details>`; }
+  if (tok !== detTok) return;
   body.innerHTML = h; body.scrollTop = 0;
   const f = $('adF');
   if (f) f.onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; f.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); const v = b.dataset.f;

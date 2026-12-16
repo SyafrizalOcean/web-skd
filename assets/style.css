@@ -725,3 +725,9 @@ table.rk tr.gap td{text-align:center;color:var(--mute);padding:2px}
 .fm-shot td.c{text-align:center}.fm-shot tr:nth-child(even) td{background:#f6f8fc}
 .fm-shot .ft{margin:10px 0 0;font-size:11px;color:#888}
 @media (max-width:640px){.fm-r{grid-template-columns:1fr 40px}.fm-r .lv{grid-column:1/-1}}
+
+/* kartu simulasi SKD lengkap di ringkasan admin */
+.stat.sim em{display:block;font-style:normal;font-size:13px;color:var(--mute);margin-top:6px}.stat.sim em.ok{color:var(--ok);font-weight:600}
+.sim-bar{position:relative;height:6px;border-radius:99px;background:var(--line);margin-top:10px}
+.sim-bar i{position:absolute;inset:0 auto 0 0;border-radius:99px;background:var(--acc)}
+.sim-bar u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.6}
