@@ -1,13 +1,13 @@
 {
  "v": 1,
  "sumber": "https://sscasn.bkn.go.id/daftar-formasi",
- "updated": "2026-12-11T12:01:19.337Z",
+ "updated": "2026-12-21T15:51:16.163Z",
  "events": [
   {
    "id": "01a1f6d0-b9de-7098-8ffc-ea929f5ad285",
    "nama": "Seleksi CASN Nasional 2026",
    "file": "01a1f6d0-b9de-7098-8ffc-ea929f5ad285.json",
-   "hash": "5f1367db00404918",
+   "hash": "edb71097662a12e9",
    "formasi": 28683,
    "kebutuhan": 142954,
    "jabatan": 324,
@@ -134,7 +134,7 @@
     "PENYANDANG DISABILITAS": 1219,
     "PUTRA/PUTRI PAPUA": 1715
    },
-   "updated": "2026-12-11T12:01:19.337Z"
+   "updated": "2026-12-21T15:51:16.163Z"
   },
   {
    "id": "2a088b36-5cfe-40b5-ba85-331076b90411",
