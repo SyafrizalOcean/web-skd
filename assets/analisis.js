@@ -164,7 +164,7 @@ function bookHTML(rs) {
   const url = (window.APP_CONFIG || {}).BOOK_URL; if (!url) return '';
   const w = rs.slice().sort((a, b) => skor(a.sec, a) - skor(b.sec, b) || b.n - a.n)[0];
   const why = w ? `Materi ${esc(label(w.sec, w.t))} dan topik lain dibahas lengkap dengan drilling soal di buku ini.` : '';
-  return `<a class="an-book" href="${esc(url)}" target="_blank" rel="noopener"><img src="assets/brand/buku-skd.jpg" alt="Sampul e-book Panduan Lolos SKD CPNS" width="96" height="96" loading="lazy"><div><small>E-book HidayatBelajar</small><b>Panduan Lolos SKD CPNS Edisi 2026/2027</b><p class="small">${why} 528 halaman, 1.880+ soal dan pembahasan, 10 paket Try Out, bonus strategi belajar 30 hari.</p><span class="btn sm pri">Lihat e-book</span></div></a>`;
+  return `<a class="an-book" href="${esc(url)}" target="_blank" rel="noopener"><img src="assets/brand/buku-skd-hots.jpg" alt="Sampul e-book Panduan Lolos SKD CPNS" width="96" height="96" loading="lazy"><div><small>E-book HidayatBelajar</small><b>Panduan Lolos SKD CPNS 2026/2027 Edisi HOTS</b><p class="small">${why} 664 halaman, 2.150+ soal dan pembahasan, 10 paket Try Out HOTS, bonus strategi belajar 30 hari.</p><span class="btn sm pri">Lihat e-book</span></div></a>`;
 }
 
 /* ---------- contoh analisis (data fiktif) untuk calon pembeli ---------- */
