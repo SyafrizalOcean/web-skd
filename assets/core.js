@@ -275,7 +275,7 @@ function route(page) {
   if (v === 'vHist') paintHist();
   if (v === 'vFormasi') window.FORMASI && FORMASI.open();
   if (v === 'vAcc') paintAcc();
-  if (v === 'vAdmin') { if (S.profile.role !== 'admin') { toast('Halaman ini khusus admin.'); return go('beranda'); } window.ADMIN && ADMIN.open(); }
+  if (v === 'vAdmin') { if (S.profile.role !== 'admin') { toast('Halaman ini khusus admin.'); return go('beranda'); } window.ADMIN && ADMIN.open(page); }
   show(v);
 }
 addEventListener('hashchange', () => { if (skipHash) { skipHash = false; return; } route(); });

@@ -2,10 +2,19 @@
 window.ADMIN = (() => {
 const { $, esc, toast, ask, md, API, S, fmtDate, KIND, withBtn } = APP;
 const sb = API.sb;
-let tab = 'sum', users = [], atts = [], qFilter = { bank: 'SKD', k: '', s: '' };
+let tab = 'sum', users = [], atts = [], qFilter = { bank: 'SKD', k: '', s: '' }, detTok = 0, listY = 0;
 
-function open() {
+function open(page = 'admin') {
+  const id = (/^admin-hasil-(.+)$/.exec(page) || [])[1], back = !$('admDet').classList.contains('hide');
+  $('admMain').classList.toggle('hide', !!id); $('admDet').classList.toggle('hide', !id);
+  detTok++; // batalkan pemuatan detail sebelumnya
   if (!API.online) { $('admBody').innerHTML = '<div class="card"><p>Panel admin aktif setelah web terhubung ke Supabase. Ikuti langkah di README untuk mengisi <code>assets/config.js</code>.</p></div>'; return; }
+  if (id) { openDetail(id); return; }
+  $('admDet').innerHTML = '';
+  if (back) { // kembali dari detail: daftar, pencarian, dan posisi gulir tetap seperti semula
+    if (tab === 'att' && $('aBody')) { setTimeout(() => scrollTo({ top: listY, behavior: 'instant' })); return; }
+    tab = 'att';
+  }
   setTab(tab);
 }
 function setTab(t) {
@@ -89,7 +98,7 @@ async function paintAtt() {
   $('aSearch').oninput = paint; $('aKind').onchange = paint; paint();
   $('aBody').onclick = e => {
     const s = e.target.closest('[data-see]'), d = e.target.closest('[data-del]');
-    if (s) openDetail(atts.find(x => x.id === s.dataset.see));
+    if (s) { listY = scrollY; location.hash = 'admin-hasil-' + s.dataset.see; }
     if (d) ask('Hapus hasil tes ini?', 'Data yang dihapus tidak bisa dikembalikan.', async () => { try { must(await sb.from('attempts').delete().eq('id', d.dataset.del)); atts = atts.filter(x => x.id !== d.dataset.del); paint(); toast('Hasil tes dihapus.'); } catch (x) { toast(x.message); } }, 'Hapus');
   };
 }
@@ -118,28 +127,26 @@ function qStatus(q, a) {
   if (q.k === 'TKP' || q.s) { const p = q.s[a]; return { c: p === 5 ? 'benar' : p >= 3 ? 'cukup' : 'salah', t: p + ' poin' }; }
   return a === q.a ? { c: 'benar', t: 'Benar' } : { c: 'salah', t: 'Salah' };
 }
-let detTok = 0;
-async function openDetail(a) {
-  const dlg = $('admDlg'), body = $('admDlgB');
-  if (!a) { toast('Data tes tidak ditemukan. Muat ulang tab Hasil tes.'); return; }
-  const tok = ++detTok;
-  try { await renderDetail(a, tok); }
-  catch (x) { console.error(x); if (tok === detTok) body.innerHTML = `<p class="msg err">Detail gagal ditampilkan: ${esc(x.message || x)}</p>`; }
+/* halaman detail (#admin-hasil-<id>): tampilannya sama dengan saat peserta membuka riwayatnya sendiri */
+const ATT_COLS = 'id,user_id,kind,title,score,max_score,passed,duration_sec,created_at,profiles(full_name,email),detail';
+async function openDetail(id) {
+  const box = $('admDet'), tok = detTok;
+  box.innerHTML = `<div class="row" style="margin-bottom:14px"><a class="btn sm" href="#admin">← Kembali ke hasil tes</a></div><div id="admDetB"><p class="mute"><span class="spin"></span> Memuat detail…</p></div>`;
+  try {
+    const a = must(await sb.from('attempts').select(ATT_COLS).eq('id', id).maybeSingle());
+    if (tok !== detTok) return; // admin sudah membuka halaman lain
+    if (!a) { $('admDetB').innerHTML = '<p class="msg err">Hasil tes tidak ditemukan. Mungkin sudah dihapus.</p>'; return; }
+    await renderDetail(a, tok);
+  } catch (x) { console.error(x); if (tok === detTok) $('admDetB').innerHTML = `<p class="msg err">Detail gagal ditampilkan: ${esc(x.message || x)}</p>`; }
 }
+async function userTO(uid) { return must(await sb.from('attempts').select('id,title,score,created_at,materi:detail->materi,per_materi:detail->per_materi,paket:detail->paket').eq('user_id', uid).eq('kind', 'TO').order('created_at', { ascending: true }).limit(60)); }
 async function renderDetail(a, tok) {
-  const dlg = $('admDlg'), body = $('admDlgB');
-  $('admDlgT').textContent = `${KIND[a.kind] || a.kind} · ${a.profiles?.full_name || a.profiles?.email || ''}`;
-  body.innerHTML = '<p class="mute"><span class="spin"></span> Memuat detail…</p>';
-  dlg.classList.remove('hide');
-  let det;
-  try { det = must(await sb.from('attempts').select('detail').eq('id', a.id).single()).detail || {}; }
-  catch (x) { if (tok === detTok) body.innerHTML = `<p class="msg err">${esc(x.message)}</p>`; return; }
-  if (tok !== detTok) return; // admin sudah membuka detail lain
-  const viol = Array.isArray(det.pelanggaran) ? det.pelanggaran.length : null;
-  let h = `<p class="small mute">${esc(a.profiles?.email || '')} · ${esc(fmtDate(a.created_at))}${a.duration_sec ? ' · ' + Math.round(a.duration_sec / 60) + ' menit' : ''}${viol != null ? ' · pelanggaran pengawasan: ' + viol : ''}</p>
-    <div class="hd-total"><b>${a.score ?? '–'}</b><span>${a.max_score ? 'dari ' + a.max_score + ' poin' : ''}</span>${a.passed === true ? '<em class="ok">Lolos ambang batas</em>' : a.passed === false ? '<em class="bad">Belum lolos ambang batas</em>' : ''}</div>`;
-  if (window.ANALISIS && det.subtes) h += ANALISIS.adminHTML(det);
-  else if (det.per_aspek || det.per_materi) h += `<div class="an-box"><h3>Rincian</h3><ul>${Object.entries(det.per_aspek || det.per_materi).map(([k, v]) => `<li><b>${esc(k)}</b>: ${esc(typeof v === 'object' ? JSON.stringify(v) : v)}</li>`).join('')}</ul></div>`;
+  const body = $('admDetB'), det = a.detail || {}, viol = Array.isArray(det.pelanggaran) ? det.pelanggaran.length : null;
+  const tgl = new Date(a.created_at).toLocaleString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const info = [tgl, a.duration_sec && Math.round(a.duration_sec / 60) + ' menit', viol != null && 'pelanggaran pengawasan: ' + viol, a.passed === true ? 'Lolos semua ambang batas' : a.passed === false && 'Belum lolos ambang batas'].filter(Boolean).join(' · ');
+  const head = `<section class="verdict"><div><h1>${esc(a.title || KIND[a.kind] || a.kind)}</h1><p><b>${esc(a.profiles?.full_name || 'Peserta')}</b> · ${esc(a.profiles?.email || '')}</p><p>${esc(info)}</p></div>${a.score != null ? `<div class="total">${esc(a.score)}${a.max_score ? `<small>dari ${esc(a.max_score)} poin</small>` : ''}</div>` : ''}</section>`;
+  let h = '';
+  if (!det.subtes && (det.per_aspek || det.per_materi)) h += `<div class="an-box" style="margin-top:18px"><h3>Rincian</h3><ul>${Object.entries(det.per_aspek || det.per_materi).map(([k, v]) => `<li><b>${esc(k)}</b>: ${esc(typeof v === 'object' ? JSON.stringify(v) : v)}</li>`).join('')}</ul></div>`;
   const jw = Array.isArray(det.jawaban) ? det.jawaban : [];
   if (jw.length) {
     if (!S.banks.SKD) await APP.loadBanks();
@@ -162,14 +169,14 @@ async function renderDetail(a, tok) {
   } else if (det.subtes || a.kind === 'TOPIK') h += `<p class="msg" style="margin-top:14px">Daftar jawaban per soal tidak tercatat untuk tes ini.${a.kind === 'TOPIK' ? ' Latihan materi baru menyimpan jawaban per soal mulai 16 Des 2026; tes sebelum itu hanya punya rekap di atas.' : ''}</p>`;
   if (!det.subtes && !jw.length && a.kind !== 'TOPIK') { const d = { ...det }; h += `<details style="margin-top:14px"><summary>Data tes</summary><pre class="hd-raw">${esc(JSON.stringify(d, null, 2))}</pre></details>`; }
   if (tok !== detTok) return;
-  body.innerHTML = h; body.scrollTop = 0;
+  body.innerHTML = head;
+  if (window.ANALISIS && det.subtes) ANALISIS.adminView(body, a, det, () => userTO(a.user_id));
+  if (h) body.insertAdjacentHTML('beforeend', `<div class="hd-page">${h}</div>`);
   const f = $('hdF');
   if (f) f.onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; f.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); const v = b.dataset.f;
     body.querySelectorAll('.hd-q').forEach(el => { const c = el.dataset.c; el.classList.toggle('hide', !(v === 'all' || (v === 'salah' ? c === 'salah' || c === 'cukup' : v.startsWith('k:') ? el.dataset.k === v.slice(2) : c === v))); }); };
   body.querySelectorAll('.hd-grid a').forEach(x => x.onclick = e => { e.preventDefault(); const t = body.querySelector(x.getAttribute('href')); if (t) { t.classList.remove('hide'); t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
 }
-$('admDlgX').onclick = () => $('admDlg').classList.add('hide');
-$('admDlg').onclick = e => { if (e.target.id === 'admDlg') $('admDlg').classList.add('hide'); };
 
 /* ---------- pembelian lynk.id (otomatis lewat webhook) ---------- */
 async function paintBuy() {

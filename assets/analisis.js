@@ -83,7 +83,7 @@ async function trend(el, cur) {
   el.innerHTML = '<p class="small mute">Memuat perkembangan Try Out…</p>';
   let h = [];
   if (cur.sample) h = SAMPLE.hist;
-  else try { h = await API.toHistory(); } catch (e) { el.innerHTML = ''; return; }
+  else try { h = await (cur.load || API.toHistory)(); } catch (e) { el.innerHTML = ''; return; }
   h = h.filter(x => x.materi || x.per_materi).sort((x, y) => new Date(x.created_at) - new Date(y.created_at));
   if (cur.sample) {
     // contoh: riwayat fiktif sudah lengkap
@@ -97,7 +97,7 @@ async function trend(el, cur) {
     if (!last || Math.abs(new Date(last.created_at) - Date.now()) > 120000 || last.score !== cur.score) h.push({ title: cur.title, score: cur.score, materi: cur.materi, created_at: new Date().toISOString() });
   }
   h = h.slice(-6);
-  if (h.length < 2) { el.innerHTML = `<div class="an-box"><h3>Perkembangan antar-Try Out</h3><p class="mute">Ini Try Out pertama Anda yang tercatat. Kerjakan Try Out lain untuk melihat materi mana yang naik dan turun.</p></div>`; return; }
+  if (h.length < 2) { el.innerHTML = `<div class="an-box"><h3>Perkembangan antar-Try Out</h3><p class="mute">${cur.who ? 'Ini Try Out pertama peserta yang tercatat. Perkembangan muncul setelah ada Try Out berikutnya.' : 'Ini Try Out pertama Anda yang tercatat. Kerjakan Try Out lain untuk melihat materi mana yang naik dan turun.'}</p></div>`; return; }
   const cols = h.map((x, i) => ({ nm: (x.title || '').replace(/^Try Out\s*/i, 'TO ').replace(/\s*\(.*$/, '') || 'TO ' + (i + 1), rs: histRows(x), score: x.score }));
   const keys = [...new Set(cols.flatMap(c => c.rs.map(r => r.sec + ' · ' + r.t)))]
     .sort((a, b) => SEC.indexOf(a.split(' · ')[0]) - SEC.indexOf(b.split(' · ')[0]));
@@ -119,12 +119,13 @@ async function trend(el, cur) {
 }
 
 /* ---------- tampilan utama ---------- */
+const statusNote = who => `<p class="mute">Status setiap materi dihitung dari jawaban ${who}: <b>Kuat</b> (≥ 80% benar; TKP rata-rata ≥ 4,2), <b>Cukup</b> (60–79%; TKP 3,7–4,1), dan <b>Perlu diperkuat</b> (di bawah itu).</p>`;
 function render(el, { materi, out, isTO, title, score, id, created_at, kind, paket, sample }) {
   const rs = rows(materi);
   if (!rs.length) return;
   const full = isTO || !!S.premium || !!sample;
   let h = `<section class="an card"><div class="an-head"><h2>Analisis per materi</h2>${isTO ? '<span class="tag">Premium</span>' : ''}</div>`;
-  h += `<p class="mute">Status setiap materi dihitung dari jawaban Anda: <b>Kuat</b> (≥ 80% benar; TKP rata-rata ≥ 4,2), <b>Cukup</b> (60–79%; TKP 3,7–4,1), dan <b>Perlu diperkuat</b> (di bawah itu).</p>`;
+  h += statusNote('Anda');
   if (sample) h += '<p class="msg" style="margin:0">Ini <b>contoh</b> analisis dengan data peserta fiktif, untuk memperlihatkan isi analisis Try Out premium.</p>';
   else if (!id) h += '<p class="small mute">Analisis ini tersimpan dan bisa dibuka kembali kapan saja dari menu <a href="#riwayat">Riwayat</a>.</p>';
   h += gapHTML(out);
@@ -148,13 +149,13 @@ function render(el, { materi, out, isTO, title, score, id, created_at, kind, pak
   const rk = el.querySelector('.an-rank'); if (rk) rank(rk, kind, paket, score);
 }
 /* ---------- posisi nilai dibanding peserta lain ---------- */
-async function rank(box, kind, paket, score) {
+async function rank(box, kind, paket, score, who = 'Anda') {
   const r = await API.percentile(kind, paket, score);
   if (!r || !r.peserta) return;
   box.classList.remove('hide');
-  if (r.peserta < 5) { box.innerHTML = `<h3>Posisi nilai Anda</h3><p class="mute">Baru ${r.peserta} peserta yang mengerjakan tes ini. Posisi nilai ditampilkan setelah minimal 5 peserta.</p>`; return; }
+  if (r.peserta < 5) { box.innerHTML = `<h3>Posisi nilai ${who}</h3><p class="mute">Baru ${r.peserta} peserta yang mengerjakan tes ini. Posisi nilai ditampilkan setelah minimal 5 peserta.</p>`; return; }
   const pct = Math.round(r.di_bawah / r.peserta * 100);
-  box.innerHTML = `<h3>Posisi nilai Anda</h3><p>Nilai Anda <b>lebih tinggi dari ${pct}% peserta</b> yang mengerjakan tes ini (${r.peserta} peserta, nilai terbaik masing-masing).</p>
+  box.innerHTML = `<h3>Posisi nilai ${who}</h3><p>Nilai ${who} <b>lebih tinggi dari ${pct}% peserta</b> yang mengerjakan tes ini (${r.peserta} peserta, nilai terbaik masing-masing).</p>
     <div class="an-pos"><i style="left:${pct}%"></i></div><p class="small mute">Rata-rata peserta: ${r.rata_rata} · nilai tertinggi: ${r.tertinggi}. Dihitung dari nilai terbaik setiap peserta; tidak ada nama atau data pribadi yang ditampilkan.</p>`;
 }
 
@@ -213,6 +214,8 @@ function materiFromDetail(a) {
   }
   return m;
 }
+/* baris nilai per subtes: dipakai riwayat sendiri dan detail admin */
+const subsHTML = (out, ks) => `<section class="subs">${ks.map(k => { const x = out[k]; return `<div class="srow"><div class="nm">${k}<small>${k === 'TKP' ? x.ok + ' jawaban terbaik' : x.ok + ' dari ' + x.n + ' benar'}</small></div><div class="track"><div class="fill${x.pass ? ' pass' : ''}" style="width:${Math.max(0, Math.min(100, x.v / x.max * 100))}%"></div><div class="pg" style="left:${x.pg / x.max * 100}%"></div></div><div class="v">${x.v} / ${x.max}<small>ambang ${x.pg} · ${x.pass ? 'lolos' : 'belum'}</small></div></div>`; }).join('')}</section>`;
 async function openAttempt(id) {
   const el = document.getElementById('analBody');
   const back = document.querySelector('#vAnal .row a');
@@ -231,20 +234,27 @@ async function openAttempt(id) {
   const tgl = new Date(a.created_at).toLocaleString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const viol = Array.isArray(a.pelanggaran) ? a.pelanggaran.length : null;
   let h = `<section class="verdict"><div><h1>${esc(a.title || 'Hasil tes')}</h1><p>${esc(tgl)}${a.duration_sec ? ' · ' + Math.round(a.duration_sec / 60) + ' menit' : ''}${viol != null && a.kind === 'TO' ? ' · pelanggaran pengawasan: ' + viol : ''} · ${a.passed ? 'Lolos semua ambang batas' : 'Belum lolos ambang batas'}</p></div><div class="total">${esc(a.score)}<small>dari ${esc(a.max_score)} poin</small></div></section>`;
-  h += `<section class="subs">${ks.map(k => { const x = out[k]; return `<div class="srow"><div class="nm">${k}<small>${k === 'TKP' ? x.ok + ' jawaban terbaik' : x.ok + ' dari ' + x.n + ' benar'}</small></div><div class="track"><div class="fill${x.pass ? ' pass' : ''}" style="width:${Math.max(0, Math.min(100, x.v / x.max * 100))}%"></div><div class="pg" style="left:${x.pg / x.max * 100}%"></div></div><div class="v">${x.v} / ${x.max}<small>ambang ${x.pg} · ${x.pass ? 'lolos' : 'belum'}</small></div></div>`; }).join('')}</section>`;
+  h += subsHTML(out, ks);
   el.innerHTML = h;
   if (!ks.length || !Object.keys(materi).length) { el.insertAdjacentHTML('beforeend', '<div class="card" style="margin-top:18px"><p class="mute">Tes ini dikerjakan sebelum fitur analisis per materi tersedia, sehingga rincian per materinya tidak tercatat.</p></div>'); return; }
   if (!a.materi) el.insertAdjacentHTML('beforeend', '<p class="small mute" style="margin-top:10px">Tes ini dikerjakan sebelum pencatatan lengkap per materi, jadi analisis aspek TKP tidak tersedia.</p>');
   render(el, { materi, out, isTO: a.kind === 'TO', title: a.title, score: a.score, id: a.id, created_at: a.created_at, kind: a.kind, paket: a.paket });
 }
-/* ringkasan analisis untuk panel admin: tanpa tombol latihan, tren, peringkat, dan kartu e-book */
-function adminHTML(det) {
+/* detail hasil tes peserta untuk admin: susunannya sama dengan riwayat sendiri,
+   tanpa tombol latihan dan kartu e-book. `hist` memuat riwayat Try Out peserta itu. */
+function adminView(el, a, det, hist) {
   const out = outFromDetail(det.subtes), materi = materiFromDetail(det), ks = SEC.filter(k => out[k]);
-  if (!ks.length) return '';
-  let h = `<section class="subs">${ks.map(k => { const x = out[k]; return `<div class="srow"><div class="nm">${k}<small>${k === 'TKP' ? x.ok + ' jawaban terbaik' : x.ok + ' dari ' + x.n + ' benar'}${x.empty ? ' · ' + x.empty + ' kosong' : ''}</small></div><div class="track"><div class="fill${x.pass ? ' pass' : ''}" style="width:${Math.max(0, Math.min(100, x.v / x.max * 100))}%"></div><div class="pg" style="left:${x.pg / x.max * 100}%"></div></div><div class="v">${x.v} / ${x.max}<small>ambang ${x.pg} · ${x.pass ? 'lolos' : 'belum'}</small></div></div>`; }).join('')}</section>`;
-  const rs = rows(materi);
-  if (!rs.length) return h + '<p class="small mute">Tes ini dikerjakan sebelum pencatatan per materi tersedia.</p>';
-  return h + `<div class="an">${gapHTML(out)}${prioHTML(rs, out, 5).replace(/ <a href="[^"]*">Pelajari materinya<\/a>\./g, '')}${tableHTML(rs, out, true)}</div>`;
+  if (!ks.length) return;
+  const rs = rows(materi), isTO = a.kind === 'TO', who = 'peserta';
+  let h = subsHTML(out, ks);
+  if (!rs.length) { el.insertAdjacentHTML('beforeend', h + '<div class="card" style="margin-top:18px"><p class="mute">Tes ini dikerjakan sebelum fitur analisis per materi tersedia, sehingga rincian per materinya tidak tercatat.</p></div>'); return; }
+  h += `<section class="an card"><div class="an-head"><h2>Analisis per materi</h2>${isTO ? '<span class="tag">Premium</span>' : ''}</div>${statusNote(who)}${gapHTML(out)}`;
+  const pos = (isTO || a.kind === 'SKD-ALL') && det.paket && det.paket !== 'A';
+  if (pos) h += '<div class="an-box an-rank hide"></div>';
+  h += prioHTML(rs, out, 5).replace(/ <a href="[^"]*">Pelajari materinya<\/a>\./g, '') + tableHTML(rs, out, true) + (isTO ? '<div class="an-trend"></div>' : '') + '</section>';
+  el.insertAdjacentHTML('beforeend', h);
+  if (isTO) trend(el.querySelector('.an-trend'), { id: a.id, created_at: a.created_at, load: hist, who });
+  if (pos) rank(el.querySelector('.an-rank'), a.kind, det.paket, a.score, 'peserta ini');
 }
-return { render, rows, status, openAttempt, sample, bookHTML, adminHTML };
+return { render, rows, status, openAttempt, sample, bookHTML, adminView };
 })();

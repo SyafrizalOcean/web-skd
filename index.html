@@ -365,14 +365,17 @@
 
 <!-- ============ ADMIN ============ -->
 <main id="vAdmin" class="wrap hide">
+  <div id="admMain">
   <h1 style="font-size:clamp(28px,4vw,40px)">Panel admin</h1>
   <div class="atabs" id="admTabs"><button class="btn sm" data-a="sum">Ringkasan</button><button class="btn sm" data-a="users">Pengguna</button><button class="btn sm" data-a="att">Hasil tes</button><button class="btn sm" data-a="q">Bank soal</button><button class="btn sm" data-a="buy">Pembelian lynk.id</button><button class="btn sm" data-a="v">Kode akses</button></div>
   <div id="admBody"></div>
+  </div>
+  <!-- detail hasil tes peserta (#admin-hasil-<id>), tampilannya sama dengan riwayat sendiri -->
+  <div id="admDet" class="hide"></div>
 </main>
 
 <!-- ============ DIALOG ============ -->
 <div class="dlg hide" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="card"><h3 id="dlgT"></h3><p id="dlgP"></p><div class="row"><button class="btn" id="dlgNo">Kembali</button><span class="sp"></span><button class="btn pri" id="dlgYes">Ya</button></div></div></div>
-<div class="dlg hide" id="admDlg" role="dialog" aria-modal="true" aria-labelledby="admDlgT"><div class="card hd-card"><div class="row hd-top"><h3 id="admDlgT" style="flex:1;margin:0"></h3><button class="btn sm" id="admDlgX">Tutup</button></div><div id="admDlgB" class="hd-body"></div></div></div>
 <div class="dlg hide" id="aiDlg" role="dialog" aria-modal="true" aria-labelledby="aiDlgT"><div class="card" style="max-width:720px"><div class="row" style="margin-bottom:10px"><h3 id="aiDlgT" style="flex:1"></h3><button class="btn sm" id="aiDlgX">Tutup</button></div><div class="ai" style="border:0;padding:0;margin:0"><div class="out" id="aiDlgB"></div></div></div></div>
 <div class="dlg hide" id="qDlg" role="dialog" aria-modal="true" aria-labelledby="qDlgT"><div class="card" style="max-width:760px"><h3 id="qDlgT"></h3><div id="qDlgB" style="margin:12px 0 16px"></div><div class="row"><button class="btn" id="qDel">Hapus</button><span class="sp"></span><button class="btn" id="qCancel">Batal</button><button class="btn pri" id="qSave">Simpan</button></div></div></div>
 <div class="dlg hide" id="rsDlg" role="dialog" aria-modal="true" aria-labelledby="rsT"><div class="card"><h3 id="rsT">Buat kata sandi baru</h3><form id="f_reset" style="display:grid;gap:10px;margin-top:12px"><label class="f">Kata sandi baru<input class="i" id="rsP1" type="password" autocomplete="new-password" minlength="8" required></label><label class="f">Ulangi kata sandi baru<input class="i" id="rsP2" type="password" autocomplete="new-password" minlength="8" required></label><p class="msg hide" id="rsMsg"></p><button class="btn pri" id="rsBtn">Simpan kata sandi</button></form></div></div>
