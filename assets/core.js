@@ -242,6 +242,7 @@ function paintLanding() {
   const cd = window.GUIDE && GUIDE.countdown && GUIDE.countdown();
   if (cd && cd.text) { $('landCd').innerHTML = cd.text; $('landCd').classList.remove('hide'); }
   ANALISIS.sample($('landSample'));
+  $('landNote').innerHTML = ANALISIS.noteHTML();
   $('landBook').innerHTML = ANALISIS.bookHTML([]);
   $('landSampleMore').onclick = () => { const open = $('landSample').classList.toggle('open'); $('landSampleMore').textContent = open ? 'Ringkas kembali' : 'Lihat contoh selengkapnya'; };
   document.querySelectorAll('[data-land-go]').forEach(b => b.onclick = () => {

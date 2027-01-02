@@ -69,6 +69,7 @@ async function home() {
     <div class="stat"><b>${best || '–'}${best ? '<small>/550</small>' : ''}</b><span>nilai SKD terbaik</span></div>
     <div class="stat"><b>${all.filter(a => a.passed).length}</b><span>simulasi lolos ambang batas</span></div></div>
     ${last ? `<p class="small mute" style="margin-top:10px">Terakhir: ${esc(last.title || last.kind)} · ${esc(fmtDate(last.created_at))}</p>` : ''}`;
+  $('homeNote').innerHTML = ANALISIS.noteHTML();
   $('homeBook').innerHTML = ANALISIS.bookHTML([]);
   homeRec(att);
 }

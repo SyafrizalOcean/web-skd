@@ -167,6 +167,12 @@ function bookHTML(rs) {
   return `<a class="an-book" href="${esc(url)}" target="_blank" rel="noopener"><img src="assets/brand/buku-skd-hots.jpg" alt="Sampul e-book Panduan Lolos SKD CPNS" width="96" height="96" loading="lazy"><div><small>E-book HidayatBelajar</small><b>Panduan Lolos SKD CPNS 2026/2027 Edisi HOTS</b><p class="small">${why} 664 halaman, 2.150+ soal dan pembahasan, 10 paket Try Out HOTS, bonus strategi belajar 30 hari.</p><span class="btn sm pri">Lihat e-book</span></div></a>`;
 }
 
+/* ---------- Catatan Kilat: gratis, bayar seikhlasnya ---------- */
+function noteHTML() {
+  const url = (window.APP_CONFIG || {}).NOTE_URL; if (!url) return '';
+  return `<a class="an-book" href="${esc(url)}" target="_blank" rel="noopener"><img src="assets/brand/catatan-kilat-skd.jpg" alt="Sampul Catatan Kilat SKD CPNS" width="96" height="96" loading="lazy"><div><small>Bayar seikhlasnya</small><b>Gratis Catatan Kilat SKD CPNS 2026/2027</b><p class="small">Rangkuman materi penting TWK, TIU, dan TKP, rumus dan trik cepat, strategi waktu, serta checklist H-7 sampai hari H.</p><span class="btn sm pri">Ambil catatan gratis</span></div></a>`;
+}
+
 /* ---------- contoh analisis (data fiktif) untuk calon pembeli ---------- */
 const SAMPLE = (() => {
   const m = (n, ok, pt = 0) => ({ n, ok, pt });
@@ -256,5 +262,5 @@ function adminView(el, a, det, hist) {
   if (isTO) trend(el.querySelector('.an-trend'), { id: a.id, created_at: a.created_at, load: hist, who });
   if (pos) rank(el.querySelector('.an-rank'), a.kind, det.paket, a.score, 'peserta ini');
 }
-return { render, rows, status, openAttempt, sample, bookHTML, adminView };
+return { render, rows, status, openAttempt, sample, bookHTML, noteHTML, adminView };
 })();

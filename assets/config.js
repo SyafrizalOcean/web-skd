@@ -18,5 +18,7 @@ window.APP_CONFIG = {
   /* batas akhir pendaftaran seleksi CASN di SSCASN (ditampilkan di halaman Formasi CPNS); kosongkan jika tidak ada */
   CASN_DAFTAR_END: '2026-12-21',
   /* e-book Panduan Lolos SKD CPNS (dipromosikan di beranda, halaman depan, dan halaman hasil) */
-  BOOK_URL: 'https://lynk.id/hidayatsyafrizal/vodxwgozdo70'
+  BOOK_URL: 'https://lynk.id/hidayatsyafrizal/vodxwgozdo70',
+  /* Catatan Kilat SKD: gratis, bayar seikhlasnya (kartu di halaman depan dan beranda); kosongkan untuk menyembunyikan */
+  NOTE_URL: 'https://lynk.id/hidayatsyafrizal/xdmkx6x1kjg1'
 };

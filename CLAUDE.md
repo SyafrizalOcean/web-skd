@@ -26,7 +26,7 @@ dokumen "Rangkuman Proyek HidayatBelajar SKD". File ini fokus ke kode.
 | File | Isi |
 |---|---|
 | `index.html` | Semua view (vAuth + halaman depan `#land`, vHome, vLatihan, vPsi, vGuide, vRoad, vExam, vResult, vKra, vDisc, vDraw, vMateri, vHist, vTO, vAcc, vAdmin, vAnal). Skrip kecil di `<head>` menerapkan tema sebelum CSS |
-| `assets/config.js` | `APP_CONFIG`: SUPABASE_URL/ANON_KEY, SITE_URL, SHOP_URL, PRICE, DURATION, TO_COUNT, SKD_START/END, BOOK_URL |
+| `assets/config.js` | `APP_CONFIG`: SUPABASE_URL/ANON_KEY, SITE_URL, SHOP_URL, PRICE, DURATION, TO_COUNT, SKD_START/END, BOOK_URL, NOTE_URL |
 | `assets/core.js` | State `S`, `API` (Supabase), `VIEWS`, `show()`, `PAGES` + `route()`, `THEME`, `paintLanding()`, `premBox`, `paintTO`, riwayat, `ANA_KINDS` |
 | `assets/exam.js` | Mesin ujian: paket, Try Out (`toQs`, `startTO`), mode berpengawasan (`PROC`), `startSKD(sec, learn, shuf, paket, proctor)`, halaman hasil. `AI_KINDS = ['DRAW']` |
 | `assets/analisis.js` | `ANALISIS`: analisis per materi, `openAttempt`, contoh fiktif (`SAMPLE`), posisi nilai (`rank`), kartu e-book |
@@ -75,7 +75,8 @@ dokumen "Rangkuman Proyek HidayatBelajar SKD". File ini fokus ke kode.
 3. Fitur yang butuh DB asli (posisi nilai, akses premium via RLS) dicek pemilik setelah push.
 
 ## Status & riwayat
-- Terakhir diperbarui: 26 Des 2026.
+- Terakhir diperbarui: 2 Jan 2027.
+- **2 Jan 2027 — kartu Catatan Kilat** (`noteHTML` di analisis.js, `#landNote` dan `#homeNote`): gratis, bayar seikhlasnya, menuju `NOTE_URL` (lynk.id). Sampul `assets/brand/catatan-kilat-skd.jpg`.
 - **26 Des 2026 — kartu e-book** (`bookHTML`): angka edisi HOTS (664 halaman, 2.150+ soal) dan sampul baru `assets/brand/buku-skd-hots.jpg` (nama file baru supaya tidak kena cache).
 - **26 Des 2026 — detail admin jadi halaman penuh:** tombol Detail kini membuka rute `#admin-hasil-<id>` (`#admDet` di vAdmin, `openDetail`/`renderDetail` di admin.js), susunannya sama dengan riwayat peserta (`ANALISIS.adminView`: nilai per subtes, analisis, posisi nilai, perkembangan antar-TO) lalu jawaban per soal. Nama peserta selalu tampil. Dialog `#admDlg` dan `ANALISIS.adminHTML` dihapus. Kembali ke daftar mempertahankan pencarian dan posisi gulir.
 - **16 Des 2026 — admin:** kartu ke-4 Ringkasan kini `simCard()` (nilai tertinggi simulasi SKD lengkap + bar terhadap total ambang 311 + "x dari n lolos"), bukan persentase lolos yang sering 0%. Detail "Latihan materi" (kind `TOPIK`) dulu hampir kosong karena tidak menyimpan jawaban: kini `finishTopic` menyimpan `detail.jawaban` + `detail.soal` (isi soal generator, karena diacak tanpa seed); admin membaca `det.soal`. TOPIK lama menampilkan catatan. **Unduh PDF materi:** tombol "Unduh PDF" di tiap topik dan "Unduh modul X lengkap (PDF)" di daftar topik (`assets/materi-pdf.js`). Ukuran: per topik ±0,8 MB, modul TWK 41 halaman ±9 MB. **pelamar.json** diperbarui ke rilis BKN 15 Des 2026 15.00 WIB (1.653.481 pelamar, 861.931 submit, 23 instansi; dicek silang metrotvnews + analitica.id). Data pelamar per jabatan/lokasi tidak ada di API maupun halaman detail SSCASN selama pendaftaran; cek lagi setelah pengumuman administrasi 5–8 Jan 2027. `openDetail` kini dibungkus try/catch dan token (klik cepat tidak saling menimpa). Lanjutan: Detail tidak tampil di laptop pemilik karena pemblokir iklan menyembunyikan kelas `ad-*`; semua kelas/id Detail diganti `hd-*`/`hdq`/`hdF`/`hdQ`.
